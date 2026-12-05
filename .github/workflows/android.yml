@@ -106,16 +106,13 @@ jobs:
         run: |
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/foundback-upload.jks"
+            echo "FOUNDBACK_KEYSTORE_PATH=$RUNNER_TEMP/foundback-upload.jks" >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            # No upload key yet: sign with a throwaway key so the build can still be tested.
-            keytool -genkeypair -keystore "$RUNNER_TEMP/foundback-upload.jks" -storetype PKCS12 -alias test -keyalg RSA -keysize 2048 \
-              -validity 3650 -storepass testtest -keypass testtest -dname "CN=FoundBack test build"
-            { echo "FOUNDBACK_KEYSTORE_PASSWORD=testtest"; echo "FOUNDBACK_KEY_ALIAS=test"; echo "FOUNDBACK_KEY_PASSWORD=testtest"; } >> "$GITHUB_ENV"
+            # No upload key on GitHub: build UNSIGNED files to be signed offline with the upload key.
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Test build only::FOUNDBACK_KEYSTORE_* secrets are not set. This build is signed with a throwaway key and is not published as a release."
+            echo "::warning title=Unsigned build::FOUNDBACK_KEYSTORE_* secrets are not set. The APK/AAB are unsigned; sign them with the upload key (see ANDROID.md)."
           fi
-          echo "FOUNDBACK_KEYSTORE_PATH=$RUNNER_TEMP/foundback-upload.jks" >> "$GITHUB_ENV"
 
       - name: Version
         id: ver
@@ -166,8 +163,16 @@ jobs:
         run: |
           mkdir -p ../release
           V="${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.code }}"
-          cp android/app/build/outputs/apk/release/app-release.apk "../release/FoundBack-$V.apk"
-          cp android/app/build/outputs/bundle/release/app-release.aab "../release/FoundBack-$V.aab"
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "../release/FoundBack-$V.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "../release/FoundBack-$V.aab"
+          else
+            V="$V-unsigned"
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BT/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "../release/FoundBack-$V.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "../release/FoundBack-$V.aab"
+            cp "$BT/lib/apksigner.jar" ../release/apksigner.jar
+          fi
           cp android/app/build/outputs/mapping/release/mapping.txt "../release/FoundBack-$V-mapping.txt" || true
           ls -la ../release
           echo "v=$V" >> "$GITHUB_OUTPUT"
@@ -178,12 +183,11 @@ jobs:
           path: release/*
 
       - name: GitHub Release
-        if: steps.key.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-build-${{ steps.out.outputs.v }}
           name: FoundBack Android ${{ steps.out.outputs.v }}
-          prerelease: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+          prerelease: ${{ steps.key.outputs.signed != 'true' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')) }}
           files: release/*
           body: |
             FoundBack Android ${{ steps.ver.outputs.name }} (version code ${{ steps.ver.outputs.code }}), built from ${{ github.sha }}.
