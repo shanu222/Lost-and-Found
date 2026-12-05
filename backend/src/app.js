@@ -37,7 +37,10 @@ export function createApp() {
     }),
   );
 
-  const allowed = env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean);
+  // The Android app (Capacitor) serves its bundled screens from https://localhost
+  // (iOS: capacitor://localhost). It authenticates with bearer tokens, not cookies.
+  const NATIVE_APP_ORIGINS = ['https://localhost', 'capacitor://localhost'];
+  const allowed = [...env.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean), ...NATIVE_APP_ORIGINS];
   app.use(
     cors({
       origin(origin, cb) {

@@ -7,6 +7,7 @@ import { query } from '../db/pool.js';
 import { settings } from './settings.js';
 import { logger } from '../lib/logger.js';
 import { sendEmail } from './email.js';
+import { sendFcm } from './fcm.js';
 
 
 const CATEGORY = {
@@ -129,17 +130,29 @@ async function deliver(id, userId, type, data) {
     }
 
     const s = await settings();
-    const vapidDetails = { subject: s.vapid_subject, publicKey: s.vapid_public_key, privateKey: s.vapid_private_key };
-    if (s.push_enabled && s.vapid_public_key && s.vapid_private_key && u.notification_prefs?.push !== false) {
+    if (s.push_enabled && u.notification_prefs?.push !== false) {
+      const webReady = Boolean(s.vapid_public_key && s.vapid_private_key);
+      const vapidDetails = { subject: s.vapid_subject, publicKey: s.vapid_public_key, privateKey: s.vapid_private_key };
       const subs = await query('SELECT id, endpoint, keys FROM push_subscriptions WHERE user_id = $1', [userId]);
+      let pushed = 0;
       for (const sub of subs.rows) {
+        // Android app devices are stored as "fcm:<registration token>".
+        if (sub.endpoint.startsWith('fcm:')) {
+          if (!s.fcm_service_account) continue;
+          const r = await sendFcm(s.fcm_service_account, sub.endpoint.slice(4), { title, body, url: data.url ?? '/' });
+          if (r === 'invalid') await query('DELETE FROM push_subscriptions WHERE id = $1', [sub.id]);
+          if (r === 'sent') pushed++;
+          continue;
+        }
+        if (!webReady) continue;
         try {
           await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify({ title, body, url: data.url ?? '/' }), { TTL: 3600, vapidDetails });
+          pushed++;
         } catch (err) {
           if (err.statusCode === 404 || err.statusCode === 410) await query('DELETE FROM push_subscriptions WHERE id = $1', [sub.id]);
         }
       }
-      if (subs.rowCount) await query('UPDATE notifications SET pushed_at = now() WHERE id = $1', [id]);
+      if (pushed) await query('UPDATE notifications SET pushed_at = now() WHERE id = $1', [id]);
     }
   } catch (err) {
     logger.warn({ err, type }, 'notification delivery failed');

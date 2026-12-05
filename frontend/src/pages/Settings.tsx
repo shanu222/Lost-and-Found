@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { deleteFirebaseLogin } from '../lib/firebase';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { disablePush, enablePush, pushStatus } from '../lib/push';
+import { isNative } from '../native/platform';
 import { formData } from '../lib/api';
 import { useAppConfig } from '../lib/appConfig';
 import { LocationPrompt } from '../components/LocationPrompt';
@@ -313,7 +314,7 @@ function PushRow() {
   useEffect(() => {
     void pushStatus().then(setState);
   }, []);
-  if (!state || state === 'unsupported' || !config.push_available) return null;
+  if (!state || state === 'unsupported' || !(isNative ? config.native_push_available : config.push_available)) return null;
   return (
     <div className="settings-row">
       <span>

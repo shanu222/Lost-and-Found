@@ -11,12 +11,14 @@ import '@fontsource/noto-sans-arabic/700.css';
 import '@fontsource/noto-nastaliq-urdu/400.css';
 import '@fontsource/noto-nastaliq-urdu/700.css';
 import './styles/index.css';
+import './styles/native.css';
 import { initI18n } from './i18n';
+import { initNative } from './native/platform';
 import App from './App';
 
 // Load the user's chosen language before the first render (no flash of English
 // for Urdu/Arabic users who already picked their language).
-void initI18n().then(() => {
+void Promise.all([initI18n(), initNative()]).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />

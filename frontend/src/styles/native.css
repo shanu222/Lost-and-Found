@@ -1,0 +1,515 @@
+/* =====================================================================
+   Android app (Capacitor) — applied only under html.native.
+   Material-style top app bar under the status bar, bottom navigation with
+   a centred "Post" button, bottom sheets, pull-to-refresh, toasts.
+   Safe areas: the app runs edge-to-edge; the System Bars plugin exposes
+   --safe-area-inset-* (with env() as fallback).
+   ===================================================================== */
+
+html.native {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --appbar-h: 60px;
+  --navbar-h: 72px;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  background: var(--harbour-900);
+}
+html.native body {
+  overscroll-behavior-y: none;
+  background: var(--mist);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Text people read or type stays selectable. */
+html.native :is(input, textarea, [contenteditable], .chat-bubble, .message, p, dd, h1, h2, h3, li) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html.native .skip-link,
+html.native .header,
+html.native .tabbar {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ app bar */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: var(--sat);
+  padding-inline: var(--sal) var(--sar);
+  background: var(--harbour-900);
+  color: #fff;
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.12), 0 2px 8px rgb(0 0 0 / 0.08);
+}
+.appbar__inner {
+  height: var(--appbar-h);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 8px 6px;
+}
+.appbar__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px;
+  color: #fff;
+  text-decoration: none;
+  font-family: var(--font-latin);
+  font-weight: 800;
+  font-size: 1.2rem;
+  letter-spacing: -0.01em;
+  margin-inline-end: auto;
+}
+.appbar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.appbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.appbar__icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.appbar__icon:active,
+.appbar__icon[aria-current='page'] {
+  background: rgb(255 255 255 / 0.14);
+}
+.appbar__chip {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  font-size: 1.2rem;
+  text-decoration: none;
+  margin-inline-end: 2px;
+}
+.appbar__badge {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  background: var(--beacon-500);
+  color: var(--beacon-ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--harbour-900);
+}
+/* Language switcher on the sign-in / onboarding bar */
+.appbar .lang-switcher button,
+.appbar [class*='language'] button {
+  color: #fff;
+}
+
+/* ------------------------------------------------------------ screens */
+.app-shell--native {
+  min-height: 100dvh;
+  background: var(--mist);
+}
+.app-shell--native .page {
+  padding: 16px calc(16px + var(--sar)) 32px calc(16px + var(--sal));
+}
+.app-shell--native.app-shell--tabs .page {
+  padding-bottom: calc(var(--navbar-h) + var(--sab) + 28px);
+}
+/* The app bar shows the title of inner screens; avoid a second big one. */
+@media (max-width: 767px) {
+  .app-shell--native .page > h1:first-child {
+    font-size: var(--t-lg);
+  }
+}
+.screen {
+  animation: screen-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Cards and controls feel like native surfaces. */
+html.native :is(.btn, .big-action, .item-card, .settings-row, .panel, .sheet-action) {
+  transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+html.native :is(.btn, .big-action, .item-card, .sheet-action):active {
+  transform: scale(0.98);
+}
+html.native .btn {
+  min-height: 48px;
+  border-radius: 14px;
+}
+.btn--lg {
+  min-height: 54px;
+  font-size: var(--t-md);
+  border-radius: 16px;
+}
+html.native :is(input, select, textarea) {
+  font-size: 16px; /* no zoom on focus */
+}
+
+/* ------------------------------------------------------------ bottom navigation */
+.navbar {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  height: calc(var(--navbar-h) + var(--sab));
+  padding: 0 var(--sar) var(--sab) var(--sal);
+  background: rgb(255 255 255 / 0.96);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 16px rgb(10 52 54 / 0.06);
+}
+html.keyboard-open .navbar {
+  display: none;
+}
+.navbar__tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+.navbar__pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 32px;
+  border-radius: 16px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.navbar__label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 2px;
+}
+.navbar__tab[aria-current='page'] {
+  color: var(--harbour-900);
+}
+.navbar__tab[aria-current='page'] .navbar__pill {
+  background: var(--harbour-100);
+  color: var(--harbour-700);
+}
+.navbar__tab[aria-current='page'] .navbar__label {
+  font-weight: 800;
+}
+.navbar__badge {
+  inset-block-start: -4px;
+  inset-inline-end: 8px;
+  box-shadow: 0 0 0 2px #fff;
+}
+.navbar__fab-slot {
+  flex: 0 0 76px;
+  display: grid;
+  place-items: center;
+}
+.navbar__fab {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-top: -26px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--beacon-500);
+  color: var(--beacon-ink);
+  box-shadow: 0 6px 18px rgb(217 138 34 / 0.45), 0 0 0 5px var(--mist);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.navbar__fab:active {
+  transform: scale(0.94);
+}
+
+/* ------------------------------------------------------------ bottom sheet */
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+.sheet[open] {
+  animation: sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sheet::backdrop {
+  background: rgb(10 25 27 / 0.45);
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.sheet__body {
+  padding: 10px 20px calc(24px + var(--sab, 0px));
+}
+.sheet__grip {
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin: 0 auto 14px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.sheet__title {
+  font-size: var(--t-lg);
+  margin: 0 0 14px;
+}
+.sheet__actions {
+  display: grid;
+  gap: 12px;
+}
+.sheet-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.sheet-action strong {
+  display: block;
+  font-size: var(--t-md);
+}
+.sheet-action span span {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.sheet-action__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.sheet-action--found .sheet-action__icon {
+  background: var(--beacon-100);
+  color: var(--beacon-600);
+}
+.sheet-action--lost .sheet-action__icon {
+  background: var(--harbour-100);
+  color: var(--harbour-700);
+}
+
+/* Regular dialogs become bottom sheets on phones. */
+@media (max-width: 599px) {
+  html.native .dialog {
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 28px 28px 0 0;
+  }
+  html.native .dialog[open] {
+    animation: sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  html.native .dialog__body {
+    padding-bottom: calc(20px + var(--sab));
+  }
+}
+
+/* ------------------------------------------------------------ pull to refresh */
+.ptr {
+  position: fixed;
+  top: calc(var(--sat) + var(--appbar-h));
+  left: 50%;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.ptr__spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid var(--harbour-100);
+  border-top-color: var(--harbour-700);
+}
+.ptr--ready .ptr__spinner {
+  border-top-color: var(--beacon-600);
+}
+.ptr--busy .ptr__spinner {
+  animation: ptr-spin 0.7s linear infinite;
+}
+@keyframes ptr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ------------------------------------------------------------ toast + offline */
+.toast {
+  position: fixed;
+  z-index: 60;
+  top: calc(var(--sat, 0px) + 8px);
+  inset-inline: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  animation: toast-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.toast svg {
+  flex: none;
+  color: var(--beacon-500);
+  margin-top: 2px;
+}
+.toast strong {
+  display: block;
+  font-size: var(--t-sm);
+}
+.toast span span {
+  display: block;
+  font-size: var(--t-xs);
+  opacity: 0.85;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.offline-banner {
+  position: fixed;
+  z-index: 50;
+  inset-inline: 0;
+  bottom: calc(var(--navbar-h, 0px) + var(--sab, 0px));
+  padding: 8px 16px;
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ sign-in, gates */
+html.native .auth {
+  padding-top: var(--sat);
+  padding-bottom: var(--sab);
+  min-height: 100dvh;
+  background: var(--harbour-900);
+}
+html.native .auth__main {
+  border-radius: 28px 28px 0 0;
+  background: var(--surface);
+}
+html.native .legal {
+  padding-top: calc(var(--sat) + 8px);
+  padding-bottom: calc(var(--sab) + 16px);
+}
+html.native .full-center {
+  min-height: 100dvh;
+}
+.native-gate {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(var(--sat) + 24px) 28px calc(var(--sab) + 24px);
+  text-align: center;
+  background: var(--surface);
+}
+.native-gate h1 {
+  margin: 12px 0 0;
+}
+.native-gate p {
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+/* Leaflet controls clear the bottom navigation. */
+html.native .leaflet-bottom {
+  margin-bottom: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .sheet[open],
+  .toast,
+  html.native .dialog[open] {
+    animation: none;
+  }
+}

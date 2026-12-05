@@ -1128,7 +1128,9 @@
       "firebase_auth_domain": "Firebase authDomain",
       "firebase_project_id": "Firebase projectId",
       "firebase_app_id": "Firebase appId",
-      "google_client_id": "Google کلائنٹ ID (Sign in with Google بٹن کے لیے)"
+      "google_client_id": "Google کلائنٹ ID (Sign in with Google بٹن کے لیے)",
+      "fcm_service_account": "اینڈرائیڈ ایپ نوٹیفکیشنز — Firebase سروس اکاؤنٹ JSON",
+      "android_store_url": "اینڈرائیڈ ایپ اسٹور صفحہ (اپ ڈیٹ ضروری ہونے پر دکھایا جاتا ہے)"
     },
     "options": {
       "block": "روکیں",
@@ -1178,5 +1180,19 @@
     "notEnabled": "یہ سائن اِن طریقہ ابھی فعال نہیں۔ براہِ کرم کوئی اور طریقہ استعمال کریں۔",
     "differentMethod": "یہ ای میل کسی دوسرے سائن اِن طریقے سے منسلک ہے۔ Google یا ای میل اور پاس ورڈ آزمائیں۔",
     "generic": "سائن اِن ناکام رہا۔ دوبارہ کوشش کریں۔"
+  },
+  "native": {
+    "post": "پوسٹ",
+    "postTitle": "کیا ہوا؟",
+    "offline": "آپ آف لائن ہیں۔ پہلے سے لوڈ شدہ معلومات دکھائی جا رہی ہیں۔",
+    "refreshing": "تازہ کیا جا رہا ہے…",
+    "pressBackAgain": "باہر نکلنے کے لیے دوبارہ واپس دبائیں",
+    "updateTitle": "FoundBack اپ ڈیٹ کریں",
+    "updateBody": "ایپ کا یہ ورژن اب استعمال نہیں ہو سکتا۔ FoundBack کو محفوظ طریقے سے استعمال کرتے رہنے کے لیے تازہ ترین ورژن انسٹال کریں۔",
+    "updateButton": "ابھی اپ ڈیٹ کریں",
+    "noGoogleAccount": "اس فون پر کوئی گوگل اکاؤنٹ سائن اِن نہیں ہے۔ اینڈرائیڈ سیٹنگز ← اکاؤنٹس میں اکاؤنٹ شامل کریں، یا ای میل سے سائن اِن کریں۔",
+    "handover": "حوالگی",
+    "claim": "دعویٰ",
+    "share": "شیئر کریں"
   }
 }

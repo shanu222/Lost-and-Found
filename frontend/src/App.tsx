@@ -13,6 +13,8 @@ import SignIn from './pages/SignIn';
 const Legal = lazy(() => import('./pages/Legal'));
 import { AppConfigProvider, useAppConfig } from './lib/appConfig';
 import { AnnouncementBanner, MaintenanceScreen } from './components/SystemBanners';
+import { isNative } from './native/platform';
+import { NativeAppBar, NativeBridge, NativeTabBar, PullToRefresh } from './native/NativeShell';
 
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -51,6 +53,25 @@ const APP_ROUTES: [string, React.ComponentType][] = [
 
 function Shell({ children, tabs = true }: { children: React.ReactNode; tabs?: boolean }) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  if (isNative) {
+    // Android app: Material-style app bar + bottom navigation, pull to refresh,
+    // and a short enter animation on each screen.
+    return (
+      <div className={`app-shell app-shell--native ${tabs ? 'app-shell--tabs' : ''}`}>
+        <NativeAppBar />
+        <AnnouncementBanner />
+        <PullToRefresh>
+          {(key) => (
+            <div className="screen" key={`${pathname}#${key}`}>
+              <Suspense fallback={<LoadingState />}>{children}</Suspense>
+            </div>
+          )}
+        </PullToRefresh>
+        {tabs && <NativeTabBar />}
+      </div>
+    );
+  }
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
@@ -179,7 +200,13 @@ export default function App() {
     <BrowserRouter>
       <AppConfigProvider>
         <AuthProvider>
-          <AppRoutes />
+          {isNative ? (
+            <NativeBridge>
+              <AppRoutes />
+            </NativeBridge>
+          ) : (
+            <AppRoutes />
+          )}
         </AuthProvider>
       </AppConfigProvider>
     </BrowserRouter>

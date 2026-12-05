@@ -43,7 +43,7 @@ miscRouter.get('/push/key', async (_req, res) => res.json({ publicKey: await vap
 miscRouter.post(
   '/push/subscribe',
   requireAuth,
-  validate({ body: z.object({ endpoint: z.string().url().max(1000), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) }) }),
+  validate({ body: z.object({ endpoint: z.string().url().max(1000).refine((e) => e.startsWith('https://')), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) }) }),
   async (req, res) => {
     await query(
       `INSERT INTO push_subscriptions (user_id, endpoint, keys) VALUES ($1,$2,$3)
@@ -56,6 +56,28 @@ miscRouter.post(
 
 miscRouter.post('/push/unsubscribe', requireAuth, validate({ body: z.object({ endpoint: z.string().max(1000) }) }), async (req, res) => {
   await query('DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2', [req.user.id, req.body.endpoint]);
+  res.status(204).end();
+});
+
+// Android app (Firebase Cloud Messaging). The registration token is stored as
+// endpoint "fcm:<token>" so one table holds every device of a user.
+const fcmToken = z.string().min(20).max(4096).regex(/^[\w:.\-]+$/);
+miscRouter.post(
+  '/push/native/register',
+  requireAuth,
+  validate({ body: z.object({ token: fcmToken, platform: z.enum(['android', 'ios']).default('android') }) }),
+  async (req, res) => {
+    await query(
+      `INSERT INTO push_subscriptions (user_id, endpoint, keys) VALUES ($1,$2,$3)
+       ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, keys = EXCLUDED.keys`,
+      [req.user.id, `fcm:${req.body.token}`, { type: 'fcm', platform: req.body.platform }],
+    );
+    res.status(201).json({ ok: true });
+  },
+);
+
+miscRouter.post('/push/native/unregister', requireAuth, validate({ body: z.object({ token: fcmToken }) }), async (req, res) => {
+  await query('DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2', [req.user.id, `fcm:${req.body.token}`]);
   res.status(204).end();
 });
 
