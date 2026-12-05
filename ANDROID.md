@@ -45,6 +45,13 @@ frontend/
 2. **Actions → Android app → Run workflow** (or push to `main`).
 3. When it finishes, the signed `.apk` and `.aab` are on the repository's **Releases** page (and as a workflow artifact).
 
+Without the `FOUNDBACK_KEYSTORE_*` secrets the workflow still builds, but publishes **unsigned** files (plus `apksigner.jar`) as a pre-release. Sign them on your computer with the upload key:
+
+```bash
+java -jar apksigner.jar sign --ks foundback-upload.jks --ks-key-alias foundback-upload --out FoundBack.apk FoundBack-…-unsigned.apk
+jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore foundback-upload.jks FoundBack-…-unsigned.aab foundback-upload
+```
+
 The version code is the workflow run number + 100, so every build can be uploaded to Play. Change `APP_VERSION_NAME` in the workflow (or type a version when running it) for each release.
 
 ## Build on your computer (Android Studio)
