@@ -9,12 +9,12 @@ import { validate } from '../lib/validate.js';
 import { authLimiter, refreshLimiter } from '../middleware/rateLimit.js';
 import { verifyFirebaseToken } from '../services/firebase.js';
 import {
-  REFRESH_COOKIE,
   clearRefreshCookie,
+  deliverRefresh,
   issueSession,
+  readRefreshToken,
   revokeRefreshFamily,
   rotateRefreshToken,
-  setRefreshCookie,
 } from '../services/tokens.js';
 import { loadUser, serializeMe } from '../services/users.js';
 import { settings } from '../services/settings.js';
@@ -30,8 +30,8 @@ async function respondWithSession(req, res, userId, status = 200) {
   const user = await loadUser(userId);
   if (user.status === 'banned') throw forbidden('ACCOUNT_BANNED', 'This account has been suspended.');
   const { accessToken, refresh } = await issueSession(user, req);
-  setRefreshCookie(res, refresh);
-  res.status(status).json({ accessToken, user: await serializeMe(user) });
+  const extra = deliverRefresh(req, res, refresh);
+  res.status(status).json({ accessToken, ...extra, user: await serializeMe(user) });
 }
 
 /** Staff accounts with a password must use /admin/login (password + 2-step code). */
@@ -103,9 +103,9 @@ authRouter.post(
 // Rotate the refresh cookie and return a fresh access token.
 authRouter.post('/refresh', refreshLimiter, async (req, res) => {
   try {
-    const { user, accessToken, refresh } = await rotateRefreshToken(req.cookies?.[REFRESH_COOKIE], req);
-    setRefreshCookie(res, refresh);
-    res.json({ accessToken, user: await serializeMe(await loadUser(user.id)) });
+    const { user, accessToken, refresh } = await rotateRefreshToken(readRefreshToken(req), req);
+    const extra = deliverRefresh(req, res, refresh);
+    res.json({ accessToken, ...extra, user: await serializeMe(await loadUser(user.id)) });
   } catch (err) {
     clearRefreshCookie(res);
     throw err;
@@ -113,7 +113,7 @@ authRouter.post('/refresh', refreshLimiter, async (req, res) => {
 });
 
 authRouter.post('/logout', async (req, res) => {
-  await revokeRefreshFamily(req.cookies?.[REFRESH_COOKIE]);
+  await revokeRefreshFamily(readRefreshToken(req));
   clearRefreshCookie(res);
   res.status(204).end();
 });

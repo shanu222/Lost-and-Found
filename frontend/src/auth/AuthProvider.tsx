@@ -2,7 +2,9 @@
 // On load we try a silent refresh (httpOnly cookie) to restore the session.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { firebaseSignOut } from '../lib/firebase';
-import { api, setAccessToken, setSessionLostHandler } from '../lib/api';
+import { api, clearStoredSession, hasStoredSession, setAccessToken, setSessionLostHandler } from '../lib/api';
+import { isNative } from '../native/platform';
+import { unregisterNativePush } from '../lib/push';
 import type { Me, SessionResponse } from '../lib/types';
 import i18n, { setLanguage } from '../i18n';
 
@@ -63,15 +65,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSessionLostHandler(clear);
-    // Visitors who have never signed in on this device have no refresh cookie:
-    // skip the call instead of producing a 401.
-    if (!sessionHint()) {
-      clear();
-      return;
-    }
-    api<SessionResponse>('/auth/refresh', { method: 'POST' })
-      .then(acceptSession)
-      .catch(clear);
+    void (async () => {
+      // Visitors who have never signed in on this device have no refresh
+      // token: skip the call instead of producing a 401.
+      const has = isNative ? await hasStoredSession() : sessionHint();
+      if (!has) return clear();
+      try {
+        acceptSession(await api<SessionResponse>('/auth/refresh', { method: 'POST' }));
+      } catch (err) {
+        // Offline at launch (native): keep the stored session and retry on reconnect.
+        if (isNative && (err as { code?: string }).code === 'NETWORK') {
+          setStatus('loading');
+          window.addEventListener('online', () => window.location.reload(), { once: true });
+          window.dispatchEvent(new Event('fb:offline'));
+          return;
+        }
+        clear();
+      }
+    })();
   }, [acceptSession, clear]);
 
   const changeLanguage = useCallback(
@@ -86,7 +97,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    await unregisterNativePush().catch(() => undefined);
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    await clearStoredSession();
     await firebaseSignOut();
     clear();
   }, [clear]);

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FoundBack</string>
+    <string name="title_activity_main">FoundBack</string>
+    <string name="package_name">com.sustainablesolution360.foundback</string>
+    <string name="custom_url_scheme">com.sustainablesolution360.foundback</string>
+    <string name="web_host" translatable="false">lost-and-found-tau-rose.vercel.app</string>
+</resources>

@@ -561,7 +561,7 @@ adminRouter.get('/settings', adminOnly, async (_req, res) => {
 adminRouter.patch(
   '/settings',
   adminOnly,
-  validate({ body: z.object({ changes: z.record(z.string().max(60), z.union([z.string().max(2000), z.number(), z.boolean(), z.null()])) }) }),
+  validate({ body: z.object({ changes: z.record(z.string().max(60), z.union([z.string().max(10000), z.number(), z.boolean(), z.null()])) }) }),
   async (req, res) => {
     const keys = Object.keys(req.body.changes);
     if (!keys.length) throw badRequest('VALIDATION_FAILED', 'Nothing to change.');

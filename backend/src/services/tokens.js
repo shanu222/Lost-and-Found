@@ -104,5 +104,29 @@ export function setRefreshCookie(res, refresh) {
   });
 }
 
+/**
+ * The Android/iOS app (Capacitor) runs on its own origin, so a cookie on the
+ * API domain would be third-party. It sends `X-FoundBack-Client: native` and
+ * keeps the refresh token in the device's private app storage instead; the
+ * token is then sent in the JSON body. Rotation and reuse detection are the
+ * same as for the cookie.
+ */
+export const isNativeClient = (req) => req.get?.('x-foundback-client') === 'native';
+
+/** Refresh token from the cookie (web) or the JSON body (native app). */
+export function readRefreshToken(req) {
+  const fromCookie = req.cookies?.[REFRESH_COOKIE];
+  if (fromCookie) return fromCookie;
+  if (isNativeClient(req) && typeof req.body?.refreshToken === 'string' && req.body.refreshToken.length <= 200) return req.body.refreshToken;
+  return undefined;
+}
+
+/** Hand a refresh token to the client: cookie for the web, JSON field for the native app. */
+export function deliverRefresh(req, res, refresh) {
+  if (isNativeClient(req)) return { refreshToken: refresh.token };
+  setRefreshCookie(res, refresh);
+  return {};
+}
+
 export const clearRefreshCookie = (res) =>
   res.clearCookie(REFRESH_COOKIE, { path: '/api/auth', httpOnly: true, sameSite: env.COOKIE_SAMESITE, secure: isProd || env.COOKIE_SAMESITE === 'none' });

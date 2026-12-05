@@ -1128,7 +1128,9 @@
       "firebase_auth_domain": "Firebase authDomain",
       "firebase_project_id": "Firebase projectId",
       "firebase_app_id": "Firebase appId",
-      "google_client_id": "Google client ID (for the Sign in with Google button)"
+      "google_client_id": "Google client ID (for the Sign in with Google button)",
+      "fcm_service_account": "Android app notifications — Firebase service account JSON",
+      "android_store_url": "Android app store page (shown when an update is required)"
     },
     "options": {
       "block": "Block",
@@ -1178,5 +1180,19 @@
     "notEnabled": "This sign-in method isn't turned on yet. Please use another one.",
     "differentMethod": "This email already uses a different sign-in method. Try Google or email and password.",
     "generic": "Sign-in failed. Please try again."
+  },
+  "native": {
+    "post": "Post",
+    "postTitle": "What happened?",
+    "offline": "You're offline. Showing what was already loaded.",
+    "refreshing": "Refreshing…",
+    "pressBackAgain": "Press back again to exit",
+    "updateTitle": "Update FoundBack",
+    "updateBody": "This version of the app is no longer supported. Please install the latest version to keep using FoundBack safely.",
+    "updateButton": "Update now",
+    "noGoogleAccount": "No Google account is signed in on this phone. Add one in Android Settings → Accounts, or sign in with email.",
+    "handover": "Handover",
+    "claim": "Claim",
+    "share": "Share"
   }
 }

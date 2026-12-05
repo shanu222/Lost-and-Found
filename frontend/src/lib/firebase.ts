@@ -5,6 +5,7 @@ import type { Auth, User } from 'firebase/auth';
 import { api } from './api';
 import { getAppConfig } from './appConfig';
 import type { SessionResponse } from './types';
+import { WEB_URL, isNative } from '../native/platform';
 
 type FirebaseAuthModule = typeof import('firebase/auth');
 let loaded: Promise<{ auth: Auth; m: FirebaseAuthModule }> | null = null;
@@ -111,6 +112,21 @@ export async function signInWithGoogleIdToken(idToken: string, language: string)
   return exchange(cred.user, language);
 }
 
+/**
+ * Android: native Google account picker (Credential Manager). Google returns an
+ * ID token for our web OAuth client, which Firebase accepts like the web button's.
+ */
+export async function signInWithGoogleNative(webClientId: string, language: string) {
+  const { SocialLogin } = await import('@capgo/capacitor-social-login');
+  await SocialLogin.initialize({ google: { webClientId, mode: 'online', skipAuthOnlyAuthorizationAfterSignIn: true } });
+  const res = await SocialLogin.login({ provider: 'google', options: { scopes: ['email', 'profile'], style: 'bottom' } });
+  const idToken = (res.result as { idToken?: string | null }).idToken;
+  if (!idToken) throw Object.assign(new Error('no id token'), { code: 'auth/cancelled-popup-request' });
+  // Sign out of the plugin so the account picker shows next time.
+  void SocialLogin.logout({ provider: 'google' }).catch(() => undefined);
+  return signInWithGoogleIdToken(idToken, language);
+}
+
 /** Finishes a redirect sign-in when the user comes back to /signin. */
 export async function completeRedirectSignIn(): Promise<SessionResponse | null> {
   if (!firebaseConfigured()) return null;
@@ -122,7 +138,8 @@ export async function completeRedirectSignIn(): Promise<SessionResponse | null> 
   return result?.user ? exchange(result.user, language) : null;
 }
 
-const actionSettings = () => ({ url: `${window.location.origin}/signin`, handleCodeInApp: false });
+// Email links must point at the website (the app's own origin is https://localhost).
+const actionSettings = () => ({ url: `${isNative ? WEB_URL : window.location.origin}/signin`, handleCodeInApp: false });
 
 export async function signInWithEmail(email: string, password: string, language: string) {
   const { auth, m } = await firebase();

@@ -3,6 +3,7 @@
 // and changing country — and whenever the API answers LOCATION_REQUIRED.
 import { api, ApiError } from './api';
 import type { Me } from './types';
+import { isNative } from '../native/platform';
 
 export class LocationError extends Error {
   code: 'denied' | 'unavailable' | 'timeout' | 'unsupported';
@@ -13,7 +14,8 @@ export class LocationError extends Error {
 }
 
 /** Precise, fresh GPS position (never a cached one). */
-export function livePosition(): Promise<{ lat: number; lng: number; accuracy: number }> {
+export async function livePosition(): Promise<{ lat: number; lng: number; accuracy: number }> {
+  if (isNative) return nativePosition();
   return new Promise((resolve, reject) => {
     if (!('geolocation' in navigator)) return reject(new LocationError('unsupported'));
     navigator.geolocation.getCurrentPosition(
@@ -22,6 +24,27 @@ export function livePosition(): Promise<{ lat: number; lng: number; accuracy: nu
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
     );
   });
+}
+
+/** Android: the system location permission dialog + a fresh high-accuracy fix. */
+async function nativePosition() {
+  const { Geolocation } = await import('@capacitor/geolocation');
+  try {
+    let perm = await Geolocation.checkPermissions();
+    if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') perm = await Geolocation.requestPermissions({ permissions: ['location', 'coarseLocation'] });
+    if (perm.location !== 'granted' && perm.coarseLocation !== 'granted') throw new LocationError('denied');
+  } catch (err) {
+    if (err instanceof LocationError) throw err;
+    // "Location services are not enabled" (GPS switched off)
+    throw new LocationError('unavailable');
+  }
+  try {
+    const p = await Geolocation.getCurrentPosition({ enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    return { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+  } catch (err) {
+    const msg = String((err as Error)?.message ?? '');
+    throw new LocationError(/denied|permission/i.test(msg) ? 'denied' : /timeout/i.test(msg) ? 'timeout' : 'unavailable');
+  }
 }
 
 /** Location is unavailable and the connection's country is unknown: ask the user. */
