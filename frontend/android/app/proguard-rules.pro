@@ -33,4 +33,5 @@
 -keep class com.google.firebase.** { *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable
 -dontwarn com.facebook.**
+-dontwarn com.google.firebase.ktx.**
 -dontwarn org.slf4j.**
