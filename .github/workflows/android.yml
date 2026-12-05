@@ -58,14 +58,14 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - id: sdk
-        uses: android-actions/setup-android@v3
-
       - name: Android SDK platform 37
         id: platform
+        # The Ubuntu runner ships the Android SDK; add platform 37 if it's missing.
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37" "platform-tools" || echo "Platform will be installed by Gradle"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/platforms" || true
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37" > /dev/null || echo "::warning::sdkmanager could not install platform 37; Gradle will try"
 
       - id: gradle
         uses: gradle/actions/setup-gradle@v4
