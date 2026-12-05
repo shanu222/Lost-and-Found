@@ -151,7 +151,8 @@ jobs:
         env:
           STEPS: ${{ toJSON(steps) }}
         run: |
-          echo "::error title=Step outcomes::$(echo "$STEPS" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(", ".join(f"{k}={v.get(\"outcome\")}" for k,v in d.items()))')"
+          OUT=$(echo "$STEPS" | jq -r 'to_entries | map("\(.key)=\(.value.outcome)") | join(", ")')
+          echo "::error title=Step outcomes::$OUT"
           # Surface the important lines as annotations (visible on the commit's checks).
           LOG="$RUNNER_TEMP/step.log"
           [ -f "$LOG" ] || { echo "::error title=Build failed::A setup step failed before Gradle ran."; exit 0; }
