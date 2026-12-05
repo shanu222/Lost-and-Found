@@ -42,30 +42,37 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
+      - id: checkout
+        uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v5
+      - id: node
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - uses: actions/setup-java@v5
+      - id: java
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
+      - id: sdk
+        uses: android-actions/setup-android@v3
 
       - name: Android SDK platform 37
+        id: platform
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platforms;android-37" "platform-tools" || echo "Platform will be installed by Gradle"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - id: gradle
+        uses: gradle/actions/setup-gradle@v4
 
 
       - name: Firebase config (push notifications)
+        id: firebase
         env:
           GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -81,11 +88,15 @@ jobs:
             echo "::warning title=Push notifications off::Add the GOOGLE_SERVICES_JSON secret to enable Android push notifications."
           fi
 
-      - run: npm ci
-      - run: npm test
+      - id: npmci
+        run: npm ci
+      - id: npmtest
+        run: npm test
       - name: Build app screens
+        id: webbuild
         run: npm run build:native
       - name: Sync Capacitor
+        id: sync
         run: npx cap sync android 2>&1 | tee "$RUNNER_TEMP/step.log"
 
       - name: Upload key
@@ -127,6 +138,7 @@ jobs:
           { echo "FOUNDBACK_KEYSTORE_PASSWORD=$P1"; echo "FOUNDBACK_KEY_ALIAS=$P2"; echo "FOUNDBACK_KEY_PASSWORD=$P3"; } >> "$GITHUB_ENV"
 
       - name: Build signed APK and AAB
+        id: gradlebuild
         working-directory: frontend/android
         run: |
           set -o pipefail
@@ -136,7 +148,10 @@ jobs:
 
       - name: Report build errors
         if: failure()
+        env:
+          STEPS: ${{ toJSON(steps) }}
         run: |
+          echo "::error title=Step outcomes::$(echo "$STEPS" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(", ".join(f"{k}={v.get(\"outcome\")}" for k,v in d.items()))')"
           # Surface the important lines as annotations (visible on the commit's checks).
           LOG="$RUNNER_TEMP/step.log"
           [ -f "$LOG" ] || { echo "::error title=Build failed::A setup step failed before Gradle ran."; exit 0; }
