@@ -1,11 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.sustainablesolution360.foundback",
       "sha256_cert_fingerprints": [
-        "BB:94:8E:7A:4E:74:78:CA:0E:68:5A:59:61:1B:61:1D:34:1F:8C:13:42:F5:A2:0B:19:1F:42:80:CE:3C:89:6E"
+        "BB:94:8E:7A:4E:74:78:CA:0E:68:5A:59:61:1B:61:1D:34:1F:8C:13:42:F5:A2:0B:19:1F:42:80:CE:3C:89:6E",
+        "58:E7:AC:31:21:FB:17:5C:AE:7D:7E:45:FD:C3:6C:5E:1A:30:F8:BA:1F:24:4C:33:80:55:15:6F:E1:B8:99:ED"
       ]
     }
   }
