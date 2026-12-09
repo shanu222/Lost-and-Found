@@ -1,7 +1,7 @@
 import type { LegalDocs } from './types';
 
 const en: LegalDocs = {
-  updated: 'Last updated: 19 November 2026',
+  updated: 'Last updated: 10 December 2026',
   contactLabel: 'Contact',
   back: 'Back',
   terms: {
@@ -113,7 +113,7 @@ const en: LegalDocs = {
         p: [
           'To run the service: show items in your country, match lost reports with found items, handle claims and handovers, send notifications and translate posts.',
           'To keep people safe: verify ownership, prevent fraud, enforce the one-country rule, moderate content and respond to reports.',
-          'We do not sell your personal data and we do not show advertising based on it.',
+          'We do not sell your personal data. We never give advertisers your account, posts, messages, photos or location.',
         ],
       },
       {
@@ -129,9 +129,16 @@ const en: LegalDocs = {
         ],
       },
       {
+        h: 'Android app and advertising',
+        p: [
+          'The FoundBack Android app asks for permission to use your location (to confirm your country and place items), your camera (photos of items, proof and the handover QR code) and notifications. You can refuse or withdraw these in Android settings; some features then won\'t work.',
+          'The Android app shows ads from Google AdMob on the Home and Browse screens and after you post an item, never on claims, handover or messages. To show and measure ads, Google collects device information such as the advertising ID, IP address and approximate location from it, and app interactions with the ads. Where the law requires it (for example in the European Economic Area and the UK), we ask for your consent first, and you can change your choice any time in Settings → Ad privacy choices. You can reset or delete your advertising ID or opt out of personalised ads in Android settings → Google → Ads. Google\'s use of this data is described at https://policies.google.com/technologies/partner-sites.',
+        ],
+      },
+      {
         h: 'Service providers',
         p: [
-          'We use trusted providers to run FoundBack: Google Firebase (sign-in), Railway (servers and database), Cloudflare R2 (photo storage), Resend (email), OpenStreetMap / Nominatim (maps and addresses), and AI providers — OpenAI, Google Gemini and OpenRouter — for translating posts and checking photos for unsafe content. Hidden answers and proof are never sent to AI providers. These providers may process data outside your country under appropriate safeguards.',
+          'We use trusted providers to run FoundBack: Google Firebase (sign-in and Android push notifications), Google AdMob (ads in the Android app), Railway (servers and database), Cloudflare R2 (photo storage), Resend (email), OpenStreetMap / Nominatim (maps and addresses), and AI providers — OpenAI, Google Gemini and OpenRouter — for translating posts and checking photos for unsafe content. Hidden answers and proof are never sent to AI providers. These providers may process data outside your country under appropriate safeguards.',
         ],
       },
       {
