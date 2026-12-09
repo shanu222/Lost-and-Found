@@ -120,7 +120,7 @@ adminRouter.get('/reports', validate({ query: z.object({ status: z.enum(['open',
   const where = countryFilter(scope(req), 'r.country_code', params);
   const { rows } = await query(
     `SELECT r.*, u.display_name AS reporter_name FROM reports r JOIN users u ON u.id = r.reporter_id
-     WHERE r.status = $1 AND ${where} ORDER BY r.created_at DESC LIMIT 200`,
+     WHERE r.status = $1 AND ${where} ORDER BY (r.reason = 'child_safety') DESC, r.created_at DESC LIMIT 200`,
     params,
   );
   const out = await Promise.all(

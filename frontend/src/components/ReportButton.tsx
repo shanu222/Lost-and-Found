@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 import { useErrorMessage } from '../lib/useErrorMessage';
 import { Alert, Button, Dialog } from './ui';
 
-const REASONS = ['scam', 'fake_claim', 'abusive', 'wrong_category', 'other'] as const;
+const REASONS = ['scam', 'fake_claim', 'abusive', 'child_safety', 'wrong_category', 'other'] as const;
 
 export function ReportButton({ targetType, targetId, compact }: { targetType: 'found_item' | 'lost_report' | 'claim' | 'message' | 'user'; targetId: string; compact?: boolean }) {
   const { t } = useTranslation();

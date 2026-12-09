@@ -59,3 +59,10 @@ describe('Android app (native client)', () => {
     expect(parseServiceAccount('{"nope":1}')).toBeNull();
   });
 });
+
+describe('child-safety reports', () => {
+  it('accepts the child_safety reason', async () => {
+    const { rows } = await pool.query("SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = 'reports_reason_check'");
+    expect(rows[0].d).toContain('child_safety');
+  });
+});
