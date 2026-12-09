@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "695546061280-at4h2ket36f3ivh5lf56nosbbuohg88t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sustainablesolution360.foundback",
+            "certificate_hash": "01ddc48623265581c912cf48b6412946737f1aea"
+          }
+        },
+        {
+          "client_id": "695546061280-i8tv04bha1nob0c1p3becfsi3nmsemi2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sustainablesolution360.foundback",
+            "certificate_hash": "83a1ad367ae764ac2c168694f703da01273f347d"
+          }
+        },
+        {
           "client_id": "695546061280-dsl42eu4ac0q3q7ie4oavs3nrk4oc7nk.apps.googleusercontent.com",
           "client_type": 3
         }
