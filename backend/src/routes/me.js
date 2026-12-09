@@ -14,6 +14,8 @@ import { clearRefreshCookie, revokeAllForUser } from '../services/tokens.js';
 import { deriveSettings, loadUser, nextCountryChangeAt, serializeMe, verifyCityRef } from '../services/users.js';
 import { assertLiveLocation, recordFallbackLocation, recordLocation } from '../services/location.js';
 import { settings } from '../services/settings.js';
+import { deleteFirebaseUser } from '../services/fcm.js';
+import { logger } from '../lib/logger.js';
 
 export const meRouter = Router();
 meRouter.use(requireAuth);
@@ -278,6 +280,7 @@ meRouter.get('/export', async (req, res) => {
 
 meRouter.delete('/', validate({ body: z.object({ confirm: z.literal('DELETE') }) }), async (req, res) => {
   const id = req.user.id;
+  const { rows: before } = await query('SELECT firebase_uid FROM users WHERE id = $1', [id]);
   await tx(async (db) => {
     // Personal data is erased; the row stays (anonymised) so that items,
     // claims and the audit trail stay consistent for other users.
@@ -298,6 +301,13 @@ meRouter.delete('/', validate({ body: z.object({ confirm: z.literal('DELETE') })
     await revokeAllForUser(id, db);
     await audit({ actorId: id, countryCode: req.countryCode, action: 'user.deleted', ip: req.ip }, db);
   });
+  // Also remove the sign-in record at Firebase (best effort; logged if it fails).
+  const uid = before[0]?.firebase_uid;
+  if (uid) {
+    const s = await settings();
+    const done = await deleteFirebaseUser(s.fcm_service_account, uid);
+    if (!done) logger.warn({ userId: id }, 'Firebase sign-in record not deleted: remove it in Firebase → Authentication');
+  }
   clearRefreshCookie(res);
   res.status(204).end();
 });
