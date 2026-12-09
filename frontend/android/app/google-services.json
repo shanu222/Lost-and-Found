@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "695546061280",
+    "project_id": "foundback-9c87e",
+    "storage_bucket": "foundback-9c87e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:695546061280:android:3d0cb2df089cc4922f8b85",
+        "android_client_info": {
+          "package_name": "com.sustainablesolution360.foundback"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "695546061280-dsl42eu4ac0q3q7ie4oavs3nrk4oc7nk.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD8Xd7vQEj77ksKdAg1Ha7uaara13xgrYk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "695546061280-dsl42eu4ac0q3q7ie4oavs3nrk4oc7nk.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
