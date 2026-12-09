@@ -31,6 +31,13 @@ export const DEFINITIONS = {
   min_app_version: S('general', '1.0.0', { public: true, max: 20 }),
   // Store page shown by the installed Android app when it is older than min_app_version.
   android_store_url: S('general', 'https://play.google.com/store/apps/details?id=com.sustainablesolution360.foundback', { public: true }),
+  // Android app ads (Google AdMob). Ads show only on Home and Browse, plus an
+  // interstitial after a successful post — never on claims, handover or chat.
+  ads_enabled: B('ads', true, { public: true }),
+  ads_test_mode: B('ads', false, { public: true }),
+  admob_banner_id: S('ads', 'ca-app-pub-3753880887983252/3570486329', { public: true, max: 100 }),
+  admob_interstitial_id: S('ads', 'ca-app-pub-3753880887983252/8971307616', { public: true, max: 100 }),
+  ads_interstitial_minutes: N('ads', 10, 0, 1440, { public: true }),
 
   // ---- Features
   email_signin_enabled: B('features', true, { public: true }),

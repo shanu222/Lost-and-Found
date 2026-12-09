@@ -35,3 +35,5 @@
 -dontwarn com.facebook.**
 -dontwarn com.google.firebase.ktx.**
 -dontwarn org.slf4j.**
+-keep class com.getcapacitor.community.admob.** { *; }
+-dontwarn com.google.android.libraries.ads.**

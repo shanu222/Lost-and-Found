@@ -36,6 +36,11 @@ export interface AppConfig {
   push_available: boolean;
   native_push_available: boolean;
   android_store_url: string;
+  ads_enabled: boolean;
+  ads_test_mode: boolean;
+  admob_banner_id: string;
+  admob_interstitial_id: string;
+  ads_interstitial_minutes: number;
 }
 
 const DEFAULTS: AppConfig = {
@@ -45,6 +50,7 @@ const DEFAULTS: AppConfig = {
   claim_expiry_days: 7, travel_days: 30, country_change_cooldown_days: 30, firebase_api_key: '', firebase_auth_domain: '', firebase_project_id: '', firebase_app_id: '', google_client_id: '', vapid_public_key: '',
   translation_available: false, google_signin_available: false, email_signin_available: false, push_available: false,
   native_push_available: false, android_store_url: '',
+  ads_enabled: false, ads_test_mode: false, admob_banner_id: '', admob_interstitial_id: '', ads_interstitial_minutes: 10,
 };
 
 const Ctx = createContext<{ config: AppConfig; loaded: boolean; reload: () => void }>({ config: DEFAULTS, loaded: false, reload: () => {} });

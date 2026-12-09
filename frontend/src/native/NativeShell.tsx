@@ -14,6 +14,7 @@ import { BellIcon, ChatIcon, HomeIcon, LogoMark, PlusIcon, SearchIcon, SettingsI
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { appVersion, compareVersions, hideSplash, isNative, openExternal, tap } from './platform';
 import { goBack, isRootPath } from './nav';
+import { listenBannerSize, startAds, syncBanner } from './ads';
 
 
 function useScreenTitle(pathname: string) {
@@ -391,6 +392,16 @@ export function NativeBridge({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (status === 'signedIn' && user?.onboarding.completed && config.native_push_available) void autoRegisterNativePush();
   }, [status, user?.onboarding.completed, config.native_push_available]);
+
+  // Ads (Admin → Settings → Ads): start after the first screen, then follow the route.
+  useEffect(() => void listenBannerSize(), []);
+  useEffect(() => {
+    if (!loaded || status === 'loading') return;
+    const id = setTimeout(() => {
+      void startAds(config).then(() => syncBanner(pathname));
+    }, 400);
+    return () => clearTimeout(id);
+  }, [loaded, status, config, pathname]);
 
   // Forced update when this build is older than the admin's minimum version.
   useEffect(() => {

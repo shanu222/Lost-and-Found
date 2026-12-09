@@ -1058,7 +1058,8 @@
       "ai": "AI & translation",
       "location": "IP location",
       "push": "Push notifications",
-      "storage": "Photo storage (Cloudflare R2)"
+      "storage": "Photo storage (Cloudflare R2)",
+      "ads": "Ads (Android app, AdMob)"
     },
     "groupHelp": {
       "general": "Maintenance, announcements and sign-ups for the whole app.",
@@ -1070,7 +1071,8 @@
       "ai": "Translation of posts and chat, and photo moderation. Providers are tried in order until one answers.",
       "location": "Optional: lets the VPN check work everywhere by looking up the country of each IP address.",
       "push": "Changing these keys signs every device out of push notifications.",
-      "storage": "Changing these moves new uploads to another bucket; existing photos stay where they are."
+      "storage": "Changing these moves new uploads to another bucket; existing photos stay where they are.",
+      "ads": "Banner on Home and Browse, and a full-screen ad after posting (at most once every N minutes). Never shown on claims, handover or messages. Test mode shows Google's sample ads."
     },
     "keys": {
       "maintenance_mode": "Maintenance mode (app shows a notice; only admins can use it)",
@@ -1130,7 +1132,12 @@
       "firebase_app_id": "Firebase appId",
       "google_client_id": "Google client ID (for the Sign in with Google button)",
       "fcm_service_account": "Android app notifications — Firebase service account JSON",
-      "android_store_url": "Android app store page (shown when an update is required)"
+      "android_store_url": "Android app store page (shown when an update is required)",
+      "ads_enabled": "Show ads in the Android app",
+      "ads_test_mode": "Test mode (Google sample ads)",
+      "admob_banner_id": "Banner ad unit ID",
+      "admob_interstitial_id": "Interstitial ad unit ID",
+      "ads_interstitial_minutes": "Minutes between full-screen ads (0 = never)"
     },
     "options": {
       "block": "Block",
@@ -1193,6 +1200,7 @@
     "noGoogleAccount": "No Google account is signed in on this phone. Add one in Android Settings → Accounts, or sign in with email.",
     "handover": "Handover",
     "claim": "Claim",
-    "share": "Share"
+    "share": "Share",
+    "privacyAds": "Ad privacy choices"
   }
 }
