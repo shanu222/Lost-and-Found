@@ -13,7 +13,7 @@ name: Android app
 
 on:
   push:
-    branches: [main, android-app]
+    branches: [main, android-app, android-ads]
     paths: ['frontend/**', '.github/workflows/android.yml']
     tags: ['android-v*']
   workflow_dispatch:

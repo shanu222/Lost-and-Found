@@ -1,5 +1,6 @@
 // "I found something" — a friendly step-by-step wizard.
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { adAfterPost } from '../native/ads';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
@@ -108,6 +109,7 @@ export default function FoundWizard() {
       // Posting needs a fresh live location inside your country.
       const r = await withLocation(() => api<{ item: FoundItem; matches: number }>('/found-items', { method: 'POST', body: formData(data, { photos }) }), setUser);
       navigate(`/items/${r.item.id}`, { replace: true, state: { posted: true, matches: r.matches } });
+      void adAfterPost();
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

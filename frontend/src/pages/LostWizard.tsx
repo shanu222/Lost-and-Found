@@ -1,5 +1,6 @@
 // "I lost something" — report a lost item (home country, or travel country).
 import { lazy, Suspense, useState } from 'react';
+import { adAfterPost } from '../native/ads';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
@@ -80,6 +81,7 @@ export default function LostWizard() {
       };
       const r = await withLocation(() => api<{ report: LostReport; matches: number }>('/lost-reports', { method: 'POST', body: formData(data, { photos }) }), setUser);
       navigate('/my/lost', { replace: true, state: { created: r.report.id, matches: r.matches } });
+      void adAfterPost();
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

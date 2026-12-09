@@ -4,6 +4,7 @@ import { deleteFirebaseLogin } from '../lib/firebase';
 import { PhotoPicker } from '../components/PhotoPicker';
 import { disablePush, enablePush, pushStatus } from '../lib/push';
 import { isNative } from '../native/platform';
+import { adPrivacyRequired, showAdPrivacyOptions } from '../native/ads';
 import { formData } from '../lib/api';
 import { useAppConfig } from '../lib/appConfig';
 import { LocationPrompt } from '../components/LocationPrompt';
@@ -181,6 +182,11 @@ export default function Settings() {
           <p className="small" style={{ margin: '12px 0 0', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <Link to="/terms">{t('settings.termsLink')}</Link>
             <Link to="/privacy">{t('settings.privacyLink')}</Link>
+            {adPrivacyRequired() && (
+              <button type="button" className="btn--link" onClick={() => void showAdPrivacyOptions()}>
+                {t('native.privacyAds')}
+              </button>
+            )}
           </p>
         </section>
 

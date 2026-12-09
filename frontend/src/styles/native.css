@@ -513,3 +513,11 @@ html.native .leaflet-bottom {
     animation: none;
   }
 }
+
+/* AdMob banner sits just above the bottom navigation on Home and Browse. */
+html.native.has-banner .app-shell--native.app-shell--tabs .page {
+  padding-bottom: calc(var(--navbar-h) + var(--sab) + var(--banner-h, 56px) + 28px);
+}
+html.native.has-banner .offline-banner {
+  bottom: calc(var(--navbar-h, 0px) + var(--sab, 0px) + var(--banner-h, 56px));
+}

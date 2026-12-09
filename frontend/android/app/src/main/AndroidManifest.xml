@@ -33,6 +33,9 @@
             </intent-filter>
         </activity>
 
+        <!-- Google AdMob (FoundBack app ID). Ad units are set in Admin → Settings → Ads. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />
+
         <!-- Push notifications (Firebase Cloud Messaging) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
