@@ -34,6 +34,8 @@ export interface AppConfig {
   google_signin_available: boolean;
   email_signin_available: boolean;
   push_available: boolean;
+  native_push_available: boolean;
+  android_store_url: string;
 }
 
 const DEFAULTS: AppConfig = {
@@ -42,6 +44,7 @@ const DEFAULTS: AppConfig = {
   travel_mode_enabled: true, require_live_location: true, location_max_age_hours: 24, max_posts_per_day: 10, max_claims_per_day: 3,
   claim_expiry_days: 7, travel_days: 30, country_change_cooldown_days: 30, firebase_api_key: '', firebase_auth_domain: '', firebase_project_id: '', firebase_app_id: '', google_client_id: '', vapid_public_key: '',
   translation_available: false, google_signin_available: false, email_signin_available: false, push_available: false,
+  native_push_available: false, android_store_url: '',
 };
 
 const Ctx = createContext<{ config: AppConfig; loaded: boolean; reload: () => void }>({ config: DEFAULTS, loaded: false, reload: () => {} });

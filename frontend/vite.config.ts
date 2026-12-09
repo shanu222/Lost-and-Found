@@ -3,11 +3,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // Installable PWA. The service worker (src/sw.ts) precaches the app shell,
     // caches map tiles and shows web push notifications.
+    // The Android app bundles its own files and uses FCM, so no service worker there.
+    mode !== 'native' &&
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -63,4 +65,4 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
-});
+}));

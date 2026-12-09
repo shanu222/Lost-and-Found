@@ -1,0 +1,196 @@
+name: Android app
+
+# Builds the FoundBack Android app (signed release APK + AAB for Google Play)
+# and attaches both to a GitHub Release.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   FOUNDBACK_KEYSTORE_BASE64    upload keystore (.jks), base64-encoded   (required for Play;
+#                                without it a test-only build is made and no release is published)
+#   FOUNDBACK_KEYSTORE_PASSWORD  keystore password                         (required)
+#   FOUNDBACK_KEY_ALIAS          key alias, e.g. foundback-upload          (required)
+#   FOUNDBACK_KEY_PASSWORD       key password                              (required)
+#   GOOGLE_SERVICES_JSON         android google-services.json (raw or base64) — turns on push notifications
+
+on:
+  push:
+    branches: [main, android-app]
+    paths: ['frontend/**', '.github/workflows/android.yml']
+    tags: ['android-v*']
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name shown in Play (e.g. 1.0.1)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Bump this for each Play release; the version code is the run number.
+  APP_VERSION_NAME: '1.0.0'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - id: checkout
+        uses: actions/checkout@v5
+
+      - id: node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - id: java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK platform 37
+        id: platform
+        # The Ubuntu runner ships the Android SDK; add platform 37 if it's missing.
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/platforms" || true
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37" > /dev/null || echo "::warning::sdkmanager could not install platform 37; Gradle will try"
+
+      - id: gradle
+        uses: gradle/actions/setup-gradle@v4
+
+
+      - name: Firebase config (push notifications)
+        id: firebase
+        env:
+          GS: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GS" ]; then
+            if echo "$GS" | head -c1 | grep -q '{'; then printf '%s' "$GS" > android/app/google-services.json;
+            else echo "$GS" | base64 -d > android/app/google-services.json; fi
+            echo "VITE_NATIVE_PUSH=1" >> "$GITHUB_ENV"
+            echo "Push notifications: ON"
+          elif [ -f android/app/google-services.json ]; then
+            echo "VITE_NATIVE_PUSH=1" >> "$GITHUB_ENV"
+            echo "Push notifications: ON (committed google-services.json)"
+          else
+            echo "::warning title=Push notifications off::Add the GOOGLE_SERVICES_JSON secret to enable Android push notifications."
+          fi
+
+      - id: npmci
+        run: npm ci
+      - id: npmtest
+        run: npm test
+      - name: Build app screens
+        id: webbuild
+        run: npm run build:native
+      - name: Sync Capacitor
+        id: sync
+        run: npx cap sync android 2>&1 | tee "$RUNNER_TEMP/step.log"
+
+      - name: Upload key
+        id: key
+        env:
+          KS: ${{ secrets.FOUNDBACK_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/foundback-upload.jks"
+            echo "FOUNDBACK_KEYSTORE_PATH=$RUNNER_TEMP/foundback-upload.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            # No upload key on GitHub: build UNSIGNED files to be signed offline with the upload key.
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Unsigned build::FOUNDBACK_KEYSTORE_* secrets are not set. The APK/AAB are unsigned; sign them with the upload key (see ANDROID.md)."
+          fi
+
+      - name: Version
+        id: ver
+        run: |
+          NAME="${{ github.event.inputs.version_name }}"
+          if [ -z "$NAME" ] && [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then NAME="${GITHUB_REF#refs/tags/android-v}"; fi
+          [ -z "$NAME" ] && NAME="$APP_VERSION_NAME"
+          CODE=$(( ${{ github.run_number }} + 100 ))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Version $NAME ($CODE)"
+
+      - name: Signing secrets
+        if: steps.key.outputs.signed == 'true'
+        env:
+          P1: ${{ secrets.FOUNDBACK_KEYSTORE_PASSWORD }}
+          P2: ${{ secrets.FOUNDBACK_KEY_ALIAS }}
+          P3: ${{ secrets.FOUNDBACK_KEY_PASSWORD }}
+        run: |
+          { echo "FOUNDBACK_KEYSTORE_PASSWORD=$P1"; echo "FOUNDBACK_KEY_ALIAS=$P2"; echo "FOUNDBACK_KEY_PASSWORD=$P3"; } >> "$GITHUB_ENV"
+
+      - name: Build signed APK and AAB
+        id: gradlebuild
+        working-directory: frontend/android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease \
+            -PversionCode=${{ steps.ver.outputs.code }} -PversionName=${{ steps.ver.outputs.name }} 2>&1 | tee "$RUNNER_TEMP/step.log"
+
+      - name: Report build errors
+        if: failure()
+        env:
+          STEPS: ${{ toJSON(steps) }}
+        run: |
+          OUT=$(echo "$STEPS" | jq -r 'to_entries | map("\(.key)=\(.value.outcome)") | join(", ")')
+          echo "::error title=Step outcomes::$OUT"
+          # Surface the important lines as annotations (visible on the commit's checks).
+          LOG="$RUNNER_TEMP/step.log"
+          [ -f "$LOG" ] || { echo "::error title=Build failed::A setup step failed before Gradle ran."; exit 0; }
+          grep -nE "error:|ERROR|FAILURE|What went wrong|Could not|Exception|failed|> " "$LOG" | grep -v "^.*> Task" | head -40 > "$RUNNER_TEMP/err.txt" || true
+          [ -s "$RUNNER_TEMP/err.txt" ] || tail -40 "$LOG" > "$RUNNER_TEMP/err.txt"
+          i=0
+          while IFS= read -r line; do i=$((i+1)); echo "::error title=Build log $i::${line:0:900}"; done < "$RUNNER_TEMP/err.txt"
+
+      - name: Collect files
+        id: out
+        run: |
+          mkdir -p ../release
+          V="${{ steps.ver.outputs.name }}-${{ steps.ver.outputs.code }}"
+          if [ "${{ steps.key.outputs.signed }}" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "../release/FoundBack-$V.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "../release/FoundBack-$V.aab"
+          else
+            V="$V-unsigned"
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$BT/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "../release/FoundBack-$V.apk"
+            cp android/app/build/outputs/bundle/release/app-release.aab "../release/FoundBack-$V.aab"
+            cp "$BT/lib/apksigner.jar" ../release/apksigner.jar
+          fi
+          cp android/app/build/outputs/mapping/release/mapping.txt "../release/FoundBack-$V-mapping.txt" || true
+          ls -la ../release
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FoundBack-android-${{ steps.out.outputs.v }}
+          path: release/*
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ steps.out.outputs.v }}
+          name: FoundBack Android ${{ steps.out.outputs.v }}
+          prerelease: ${{ steps.key.outputs.signed != 'true' || (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')) }}
+          files: release/*
+          body: |
+            FoundBack Android ${{ steps.ver.outputs.name }} (version code ${{ steps.ver.outputs.code }}), built from ${{ github.sha }}.
+            * `.apk` — install directly on a phone for testing.
+            * `.aab` — upload to Google Play Console.
+            * `mapping.txt` — upload in Play Console → App bundle explorer → Downloads → ReTrace mapping file.

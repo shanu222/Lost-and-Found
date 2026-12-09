@@ -29,6 +29,8 @@ export const DEFINITIONS = {
   support_email: S('general', '', { public: true }),
   registration_open: B('general', true, { public: true }),
   min_app_version: S('general', '1.0.0', { public: true, max: 20 }),
+  // Store page shown by the installed Android app when it is older than min_app_version.
+  android_store_url: S('general', 'https://play.google.com/store/apps/details?id=com.sustainablesolution360.foundback', { public: true }),
 
   // ---- Features
   email_signin_enabled: B('features', true, { public: true }),
@@ -96,6 +98,9 @@ export const DEFINITIONS = {
   vapid_public_key: S('push', '', { public: true, max: 200 }),
   vapid_private_key: K('push'),
   vapid_subject: S('push', 'mailto:admin@example.com'),
+  // Android app notifications (Firebase Cloud Messaging, HTTP v1). Paste the whole
+  // service-account JSON from Firebase → Project settings → Service accounts.
+  fcm_service_account: K('push', { max: 10000 }),
 
   // ---- Storage (Cloudflare R2)
   r2_account_id: S('storage', ''),
@@ -172,6 +177,7 @@ export async function publicConfig() {
   out.google_signin_available = values.google_signin_enabled && firebaseReady;
   out.email_signin_available = values.email_signin_enabled && firebaseReady;
   out.push_available = values.push_enabled && Boolean(values.vapid_public_key && values.vapid_private_key);
+  out.native_push_available = values.push_enabled && Boolean(values.fcm_service_account);
   return out;
 }
 

@@ -825,12 +825,12 @@
     "rewardHint": "لسجلاتك فقط. لا يتعامل FoundBack مع المدفوعات.",
     "shareStory": "شارك رسالتي كقصة نجاح في بلدي (دون أسماء أو بيانات اتصال)",
     "sendRating": "أرسل التقييم",
+    "shareEmail": "مشاركة بريدي الإلكتروني",
+    "otherEmail": "بريده الإلكتروني:",
     "starN_zero": "بدون نجوم",
     "starN_two": "نجمتان",
     "starN_few": "{{count}} نجوم",
-    "starN_many": "{{count}} نجمة",
-    "shareEmail": "مشاركة بريدي الإلكتروني",
-    "otherEmail": "بريده الإلكتروني:"
+    "starN_many": "{{count}} نجمة"
   },
   "notifications": {
     "title": "الإشعارات",
@@ -1188,7 +1188,9 @@
       "firebase_auth_domain": "Firebase authDomain",
       "firebase_project_id": "Firebase projectId",
       "firebase_app_id": "Firebase appId",
-      "google_client_id": "معرّف عميل Google (لزر تسجيل الدخول عبر Google)"
+      "google_client_id": "معرّف عميل Google (لزر تسجيل الدخول عبر Google)",
+      "fcm_service_account": "إشعارات تطبيق Android — ملف JSON لحساب خدمة Firebase",
+      "android_store_url": "صفحة التطبيق في المتجر (تظهر عند الحاجة إلى تحديث)"
     },
     "options": {
       "block": "حظر",
@@ -1242,5 +1244,19 @@
     "notEnabled": "طريقة الدخول هذه غير مفعّلة بعد. يرجى استخدام طريقة أخرى.",
     "differentMethod": "يستخدم هذا البريد طريقة دخول مختلفة. جرّب Google أو البريد وكلمة المرور.",
     "generic": "فشل تسجيل الدخول. حاول مرة أخرى."
+  },
+  "native": {
+    "post": "نشر",
+    "postTitle": "ماذا حدث؟",
+    "offline": "أنت غير متصل. يتم عرض ما تم تحميله مسبقًا.",
+    "refreshing": "جارٍ التحديث…",
+    "pressBackAgain": "اضغط رجوع مرة أخرى للخروج",
+    "updateTitle": "حدّث FoundBack",
+    "updateBody": "لم يعد هذا الإصدار من التطبيق مدعومًا. يُرجى تثبيت أحدث إصدار لمواصلة استخدام FoundBack بأمان.",
+    "updateButton": "حدّث الآن",
+    "noGoogleAccount": "لا يوجد حساب Google مسجّل على هذا الهاتف. أضف حسابًا من إعدادات Android ← الحسابات، أو سجّل الدخول بالبريد الإلكتروني.",
+    "handover": "التسليم",
+    "claim": "المطالبة",
+    "share": "مشاركة"
   }
 }

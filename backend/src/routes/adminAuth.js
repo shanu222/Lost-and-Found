@@ -17,7 +17,7 @@ import { validate } from '../lib/validate.js';
 import { authLimiter } from '../middleware/rateLimit.js';
 import { sendEmail } from '../services/email.js';
 import { settings } from '../services/settings.js';
-import { issueSession, setRefreshCookie } from '../services/tokens.js';
+import { deliverRefresh, issueSession } from '../services/tokens.js';
 import { loadUser, serializeMe } from '../services/users.js';
 
 export const adminAuthRouter = Router();
@@ -31,9 +31,9 @@ async function startSession(req, res, userId) {
   await query('UPDATE users SET failed_logins = 0, locked_until = NULL, last_login_at = now() WHERE id = $1', [userId]);
   const user = await loadUser(userId);
   const { accessToken, refresh } = await issueSession(user, req);
-  setRefreshCookie(res, refresh);
+  const extra = deliverRefresh(req, res, refresh);
   await audit({ actorId: userId, action: 'admin.login', ip: req.ip });
-  res.json({ accessToken, user: await serializeMe(user) });
+  res.json({ accessToken, ...extra, user: await serializeMe(user) });
 }
 
 adminAuthRouter.post(

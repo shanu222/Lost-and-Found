@@ -6,6 +6,8 @@ Each user lives in one **country space**: they only see items, maps, matches, sa
 
 > **Build status: all 7 stages are built.** Onboarding, found/lost posting with private photo storage, the claim and verification flow, masked chat, handover with a 6-digit code / QR, matching and alerts, notifications (in-app, email, web push), the admin panel with country moderators, post translation and an installable PWA. See [Roadmap](#roadmap).
 
+> **Android app:** a native Android app (Capacitor) with Google sign-in, push notifications, GPS and an app-style UI lives in `frontend/android`. Build, signing and setup: [ANDROID.md](ANDROID.md).
+
 ---
 
 ## Admin panel and live settings

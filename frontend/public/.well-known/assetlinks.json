@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sustainablesolution360.foundback",
+      "sha256_cert_fingerprints": [
+        "BB:94:8E:7A:4E:74:78:CA:0E:68:5A:59:61:1B:61:1D:34:1F:8C:13:42:F5:A2:0B:19:1F:42:80:CE:3C:89:6E"
+      ]
+    }
+  }
+]
