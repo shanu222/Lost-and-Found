@@ -856,6 +856,7 @@
       "scam": "Scam",
       "fake_claim": "Fake claim",
       "abusive": "Abusive",
+      "child_safety": "Child safety concern",
       "wrong_category": "Wrong category",
       "other": "Something else"
     },

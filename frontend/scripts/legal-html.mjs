@@ -81,4 +81,59 @@ page(
   'delete-account.html',
   { href: '/privacy-policy.html', title: docs.privacy.title },
 );
-console.log('legal pages: dist/privacy-policy.html, dist/terms-of-use.html, dist/delete-account.html');
+
+// Child safety standards (Google Play: apps with user-to-user communication).
+page(
+  {
+    title: 'FoundBack Child Safety Standards',
+    intro:
+      'FoundBack: Lost & Found is published by Resilience Technologies Labs (SMC-Private) Limited, Islamabad, Pakistan. We have zero tolerance for child sexual abuse and exploitation (CSAE) and child sexual abuse material (CSAM). These standards apply to everything on FoundBack: posts, photos, claims, proof, profiles and messages.',
+    sections: [
+      {
+        h: 'Who can use FoundBack',
+        p: [
+          'FoundBack is for adults aged 18 and over. It is not directed at children, and accounts found to belong to children are closed.',
+        ],
+      },
+      {
+        h: 'What is prohibited',
+        p: [
+          'Any content or behaviour that sexualises, exploits or endangers children is strictly prohibited, including: child sexual abuse material of any kind (real, drawn or AI-generated); grooming, sexual or romantic contact with a minor or attempts to arrange it; sextortion or threats involving children; trafficking or offering children; and using a lost-and-found post, claim, handover or chat as a pretext to contact or meet a child.',
+          'Accounts that break these rules are permanently banned, and their content is removed.',
+        ],
+      },
+      {
+        h: 'How we prevent abuse',
+        p: [
+          'Every uploaded photo is re-encoded with location data removed and can be checked automatically for unsafe content before it is shown; uncertain cases go to a human moderator.',
+          'Chat is only possible between a finder and a person claiming their item; phone numbers, emails and links are hidden in messages; users are reminded to meet only in safe public places, and the app suggests such places.',
+          'Moderators review reported content in each country, and staff access is limited and logged.',
+        ],
+      },
+      {
+        h: 'How to report',
+        p: [
+          'In the app: tap Report on any item, claim, message or profile and choose "Child safety concern". These reports are reviewed first and are sent to our administrators immediately.',
+          `By email: ${CONTACT}, subject "Child safety". Please do not attach or forward abusive images; describe where the content is instead.`,
+          'If a child is in immediate danger, contact your local emergency services first (Pakistan: 15).',
+        ],
+      },
+      {
+        h: 'What we do with reports',
+        p: [
+          'We review child-safety reports as a priority, remove violating content, ban the accounts involved and preserve the information needed by law enforcement.',
+          'We report child sexual abuse material and exploitation to the relevant authorities, including the National Center for Missing & Exploited Children (NCMEC) CyberTipline and, in Pakistan, the FIA Cyber Crime Wing (National Cyber Crime Investigation Agency), and we cooperate with law-enforcement requests as the law requires.',
+        ],
+      },
+      {
+        h: 'Child safety contact',
+        p: [
+          `Our designated child safety contact can speak about FoundBack's CSAM prevention practices and compliance: ${CONTACT}.`,
+        ],
+      },
+    ],
+  },
+  'child-safety.html',
+  { href: '/privacy-policy.html', title: docs.privacy.title },
+);
+console.log('legal pages: privacy-policy, terms-of-use, delete-account, child-safety');

@@ -17,6 +17,9 @@ import { vapidPublicKey } from '../services/notifications.js';
 import { findSafePlaces } from '../services/safePlaces.js';
 import { readLocal } from '../services/storage.js';
 import { translate, translationEnabled } from '../services/translate.js';
+import { sendEmail } from '../services/email.js';
+import { settings } from '../services/settings.js';
+import { logger } from '../lib/logger.js';
 
 export const miscRouter = Router();
 const authed = [requireAuth, requireOnboarded];
@@ -89,7 +92,7 @@ miscRouter.post(
     body: z.object({
       targetType: z.enum(['found_item', 'lost_report', 'claim', 'message', 'user']),
       targetId: z.string().uuid(),
-      reason: z.enum(['scam', 'fake_claim', 'abusive', 'wrong_category', 'other']),
+      reason: z.enum(['child_safety', 'scam', 'fake_claim', 'abusive', 'wrong_category', 'other']),
       details: z.string().trim().max(500).optional(),
     }),
   }),
@@ -115,9 +118,23 @@ miscRouter.post(
       'INSERT INTO reports (country_code, reporter_id, target_type, target_id, reason, details) VALUES ($1,$2,$3,$4,$5,$6)',
       [rows[0]?.country_code ?? req.countryCode, req.user.id, b.targetType, b.targetId, b.reason, b.details ?? null],
     );
+    // Child-safety reports are escalated to every admin at once.
+    if (b.reason === 'child_safety') void alertAdminsChildSafety(b, rows[0]?.country_code ?? req.countryCode);
     res.status(201).json({ ok: true });
   },
 );
+
+async function alertAdminsChildSafety(b, country) {
+  try {
+    const admins = await query("SELECT email FROM users WHERE role = 'admin' AND status = 'active' AND email IS NOT NULL");
+    const s = await settings();
+    const to = [...new Set([...admins.rows.map((r) => r.email), s.support_email].filter(Boolean))];
+    const text = `URGENT child-safety report on FoundBack (${country}).\nTarget: ${b.targetType} ${b.targetId}\nDetails: ${b.details ?? '(none)'}\n\nReview it now in Admin → Reports. Remove the content, ban the account, and report child sexual abuse material to the authorities (Pakistan: FIA Cyber Crime Wing; worldwide: NCMEC CyberTipline).`;
+    for (const addr of to) await sendEmail({ to: addr, subject: 'URGENT: child-safety report on FoundBack', text, html: `<pre>${text.replace(/[<>&]/g, '')}</pre>` });
+  } catch (err) {
+    logger.error({ err }, 'child-safety alert failed');
+  }
+}
 
 // ---- Identity verification (optional) -------------------------------------
 miscRouter.get('/me/identity', ...authed, async (req, res) => {
