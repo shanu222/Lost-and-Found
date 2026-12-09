@@ -38,4 +38,47 @@ ${doc.sections.map((s) => `<h2>${esc(s.h)}</h2>\n${s.p.map((p) => `<p>${linkify(
 }
 page(docs.privacy, 'privacy-policy.html', { href: '/terms-of-use.html', title: docs.terms.title });
 page(docs.terms, 'terms-of-use.html', { href: '/privacy-policy.html', title: docs.privacy.title });
-console.log('legal pages: dist/privacy-policy.html, dist/terms-of-use.html');
+
+// Public account-deletion page (Google Play "Delete account URL").
+page(
+  {
+    title: 'Delete your FoundBack account',
+    intro:
+      'FoundBack is published by Resilience Technologies Labs (SMC-Private) Limited. This page explains how to delete your FoundBack account and what happens to your data. You can delete your account from the app at any time, or ask us to do it.',
+    sections: [
+      {
+        h: 'Delete it in the app (immediate)',
+        p: [
+          '1. Open the FoundBack app (or the website) and sign in.',
+          '2. Tap the gear icon to open Settings.',
+          '3. Scroll to "Delete account", tap it, type DELETE to confirm and tap the delete button.',
+          'Your account is deleted at once and you are signed out on every device.',
+        ],
+      },
+      {
+        h: "Can't sign in? Ask us",
+        p: [
+          `Email ${CONTACT} from the email address of your FoundBack account with the subject "Delete my FoundBack account". We may ask you to confirm the request from that address. We delete the account within 30 days and reply when it is done.`,
+        ],
+      },
+      {
+        h: 'What is deleted',
+        p: [
+          'Your email address, name, profile picture, phone number, home area, saved locations and location checks, your sign-in record at our sign-in provider (Google Firebase), saved search alerts, notification tokens and all active sessions.',
+          'Your open found-item posts are removed, your open lost reports are closed, and your pending claims are withdrawn.',
+        ],
+      },
+      {
+        h: 'What is kept, and for how long',
+        p: [
+          'Items, claims and handovers that were already completed, and messages you sent in those conversations, stay visible to the other person involved, without your name or contact details. They are kept while the other person still has an account.',
+          'Security and audit records (for example the date of sign-ins and of the deletion) are kept without your name for fraud prevention and legal obligations; IP addresses in them are erased after 12 months.',
+          'Copies in encrypted backups are overwritten in the normal backup cycle, within 30 days.',
+        ],
+      },
+    ],
+  },
+  'delete-account.html',
+  { href: '/privacy-policy.html', title: docs.privacy.title },
+);
+console.log('legal pages: dist/privacy-policy.html, dist/terms-of-use.html, dist/delete-account.html');

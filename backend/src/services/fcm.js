@@ -5,7 +5,7 @@
 import { SignJWT, importPKCS8 } from 'jose';
 import { logger } from '../lib/logger.js';
 
-const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+const SCOPE = 'https://www.googleapis.com/auth/firebase.messaging https://www.googleapis.com/auth/identitytoolkit';
 let cached = { key: '', token: '', exp: 0 };
 
 /** Parses the service account (raw JSON or base64 of it). Returns null when unusable. */
@@ -85,5 +85,30 @@ export async function sendFcm(rawServiceAccount, deviceToken, { title, body, url
   } catch (err) {
     logger.warn({ err }, 'FCM send error');
     return 'failed';
+  }
+}
+
+/**
+ * Deletes a user's Firebase Authentication record (account deletion). Uses the
+ * same service account as push; the Firebase Admin SDK service account may
+ * manage users. Returns false when it can't (no key, or Firebase refused).
+ */
+export async function deleteFirebaseUser(rawServiceAccount, uid) {
+  const sa = parseServiceAccount(rawServiceAccount);
+  if (!sa || !uid) return false;
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/accounts:delete`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${await accessToken(sa)}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ localId: uid }),
+    });
+    if (res.ok) return true;
+    const err = await res.json().catch(() => ({}));
+    if (/USER_NOT_FOUND/.test(err?.error?.message ?? '')) return true;
+    logger.warn({ status: res.status, msg: err?.error?.message }, 'Firebase user delete failed');
+    return false;
+  } catch (err) {
+    logger.warn({ err }, 'Firebase user delete error');
+    return false;
   }
 }

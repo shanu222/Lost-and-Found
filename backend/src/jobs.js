@@ -53,6 +53,8 @@ export async function runJobs() {
   await query("DELETE FROM refresh_tokens WHERE expires_at < now() - interval '7 days'");
   await query('DELETE FROM geocode_cache WHERE expires_at < now()');
   await query("DELETE FROM saved_alerts WHERE active_until < now() - interval '30 days'");
+  // IP addresses in security logs are kept for 12 months (privacy policy).
+  await query("UPDATE audit_log SET ip = NULL WHERE ip IS NOT NULL AND created_at < now() - interval '12 months'");
 }
 
 export function startJobs() {
