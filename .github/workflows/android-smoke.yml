@@ -1,0 +1,81 @@
+name: Android smoke test
+
+# Builds the release APK, installs it on an Android emulator, opens the app
+# and saves the logcat (with any crash) to a pre-release named smoke-<run>.
+
+on:
+  push:
+    branches: [android-smoke]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: SDK platform 37
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "platforms;android-37" > /dev/null || true
+
+      - name: Build release APK (throwaway key)
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_NATIVE_PUSH=1 npm run build:native
+          npx cap sync android
+          keytool -genkeypair -keystore "$RUNNER_TEMP/t.jks" -storetype PKCS12 -alias t -keyalg RSA -keysize 2048 \
+            -validity 3650 -storepass testtest -keypass testtest -dname "CN=smoke"
+          cd android && chmod +x gradlew
+          FOUNDBACK_KEYSTORE_PATH="$RUNNER_TEMP/t.jks" FOUNDBACK_KEYSTORE_PASSWORD=testtest FOUNDBACK_KEY_ALIAS=t FOUNDBACK_KEY_PASSWORD=testtest \
+            ./gradlew --no-daemon assembleRelease -PversionCode=9999 -PversionName=smoke
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/app.apk"
+          cp app/build/outputs/mapping/release/mapping.txt "$GITHUB_WORKSPACE/mapping.txt" || true
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/smoke.sh
+
+      - name: Publish log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la smoke-out || true
+          gh release create "smoke-${{ github.run_number }}" --prerelease --target "${{ github.sha }}" \
+            --title "Smoke test ${{ github.run_number }}" --notes "Emulator logcat for ${{ github.sha }}" \
+            smoke-out/* mapping.txt 2>/dev/null || true
+          if [ -f smoke-out/crash.txt ] && [ -s smoke-out/crash.txt ]; then
+            head -60 smoke-out/crash.txt | while IFS= read -r l; do echo "::error title=crash::${l:0:600}"; done
+          fi
