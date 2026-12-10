@@ -37,3 +37,13 @@
 -dontwarn org.slf4j.**
 -keep class com.getcapacitor.community.admob.** { *; }
 -dontwarn com.google.android.libraries.ads.**
+
+# WorkManager / Room (used by AdMob and Firebase) create their database classes
+# by reflection at startup. Without these rules R8 removes them and the app
+# crashes on launch ("Failed to create an instance of androidx.work.impl.WorkDatabase").
+-keep class * extends androidx.room.RoomDatabase { <init>(...); *; }
+-keep class androidx.work.** { *; }
+-keep class androidx.room.** { *; }
+-keep class androidx.startup.** { *; }
+-keep class * implements androidx.startup.Initializer { <init>(); }
+-keepclassmembers class * extends androidx.work.ListenableWorker { public <init>(android.content.Context, androidx.work.WorkerParameters); }
