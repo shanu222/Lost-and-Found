@@ -73,9 +73,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la smoke-out || true
-          gh release create "smoke-${{ github.run_number }}" --prerelease --target "${{ github.sha }}" \
+          echo "::notice title=app process::$(tr '\n' ' ' < smoke-out/pid.txt)"
+          echo "::notice title=fatal count::$(grep -c 'FATAL EXCEPTION' smoke-out/logcat.txt || true)"
+          grep -E "Capacitor/Console|E/Capacitor|E/chromium" smoke-out/logcat.txt | tail -15 | while IFS= read -r l; do echo "::notice title=web::${l:0:500}"; done
+          gh release create "smoke-${{ github.run_number }}-${{ github.run_attempt }}" --prerelease --target "${{ github.sha }}" \
             --title "Smoke test ${{ github.run_number }}" --notes "Emulator logcat for ${{ github.sha }}" \
-            smoke-out/* mapping.txt 2>/dev/null || true
+            smoke-out/* || echo "::warning title=publish::release upload failed"
           if [ -f smoke-out/crash.txt ] && [ -s smoke-out/crash.txt ]; then
             head -60 smoke-out/crash.txt | while IFS= read -r l; do echo "::error title=crash::${l:0:600}"; done
           fi
