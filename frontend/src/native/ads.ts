@@ -14,7 +14,6 @@ let starting: Promise<boolean> | null = null;
 let privacyRequired = false;
 let interstitialLoaded = false;
 let bannerShown = false;
-let bannerKey = ''; // unit + test mode of the banner on screen, so settings reloads don't re-request it
 let cfg: AdsConfig | null = null;
 
 const BANNER_PATHS = [/^\/$/, /^\/browse$/];
@@ -71,13 +70,11 @@ export async function syncBanner(pathname: string) {
   const want = adsOn(cfg) && BANNER_PATHS.some((r) => r.test(pathname)) && Boolean(cfg?.admob_banner_id || cfg?.ads_test_mode);
   if (!want) {
     if (bannerShown && mod) await mod.AdMob.hideBanner().catch(() => undefined);
-    bannerShown = false; bannerKey = '';
+    bannerShown = false;
     document.documentElement.classList.remove('has-banner');
     return;
   }
   if (!(await startAds(cfg!)) || !mod) return;
-  const key = `${cfg!.admob_banner_id}|${cfg!.ads_test_mode}`;
-  if (bannerShown && key === bannerKey) return; // already showing this unit (AdMob refreshes it itself)
   const { AdMob, BannerAdSize, BannerAdPosition } = mod;
   try {
     await AdMob.showBanner({
@@ -87,10 +84,10 @@ export async function syncBanner(pathname: string) {
       position: BannerAdPosition.BOTTOM_CENTER,
       margin: navHeight(),
     });
-    bannerShown = true; bannerKey = key;
+    bannerShown = true;
     document.documentElement.classList.add('has-banner');
   } catch {
-    bannerShown = false; bannerKey = '';
+    bannerShown = false;
     document.documentElement.classList.remove('has-banner');
   }
 }

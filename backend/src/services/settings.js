@@ -35,8 +35,8 @@ export const DEFINITIONS = {
   // interstitial after a successful post — never on claims, handover or chat.
   ads_enabled: B('ads', true, { public: true }),
   ads_test_mode: B('ads', false, { public: true }),
-  admob_banner_id: S('ads', 'ca-app-pub-3753880887983252/9329546636', { public: true, max: 100 }),
-  admob_interstitial_id: S('ads', 'ca-app-pub-3753880887983252/2133582896', { public: true, max: 100 }),
+  admob_banner_id: S('ads', 'ca-app-pub-3753880887983252/3570486329', { public: true, max: 100 }),
+  admob_interstitial_id: S('ads', 'ca-app-pub-3753880887983252/8971307616', { public: true, max: 100 }),
   ads_interstitial_minutes: N('ads', 10, 0, 1440, { public: true }),
 
   // ---- Features
