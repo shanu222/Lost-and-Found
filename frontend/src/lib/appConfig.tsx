@@ -72,11 +72,18 @@ export function AppConfigProvider({ children }: { children: ReactNode }) {
   };
   useEffect(() => {
     reload();
-    const id = setInterval(reload, 3 * 60_000);
+    // Admin changes reach the website and the Android app within a minute, and at once when the
+    // user comes back to the app or tab.
+    const id = setInterval(reload, 60_000);
+    const onVisible = () => { if (document.visibilityState === 'visible') reload(); };
     window.addEventListener('fb:maintenance', reload);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', reload);
     return () => {
       clearInterval(id);
       window.removeEventListener('fb:maintenance', reload);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', reload);
     };
   }, []);
   return <Ctx.Provider value={{ config, loaded, reload }}>{children}</Ctx.Provider>;

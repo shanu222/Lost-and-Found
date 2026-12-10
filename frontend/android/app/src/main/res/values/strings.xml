@@ -5,5 +5,5 @@
     <string name="package_name">com.sustainablesolution360.foundback</string>
     <string name="custom_url_scheme">com.sustainablesolution360.foundback</string>
     <string name="web_host" translatable="false">lost-and-found-tau-rose.vercel.app</string>
-    <string name="admob_app_id" translatable="false">ca-app-pub-3753880887983252~4280932764</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-3753880887983252~9484238110</string>
 </resources>
