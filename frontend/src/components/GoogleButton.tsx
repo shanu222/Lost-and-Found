@@ -145,7 +145,13 @@ function NativeButton({ clientId, onSession }: { clientId: string; onSession: (s
       const msg = String((err as Error)?.message ?? '');
       const cancelled = /cancel|user closed|no credentials? available|16:/i.test(msg) || firebaseErrorKey(err) === 'firebase.cancelled';
       if (/no credentials? available/i.test(msg)) setError(t('native.noGoogleAccount'));
-      else if (!cancelled) setError(describe(err));
+      else if (!cancelled) {
+        // Show the underlying reason too, so a sign-in problem can be diagnosed.
+        const base = describe(err);
+        const detail = (err as { code?: string })?.code ?? msg;
+        setError(detail && !base.includes(detail) ? `${base} (${detail.slice(0, 120)})` : base);
+        console.error('Google sign-in failed', err);
+      }
       setBusy(false);
     }
   };
