@@ -119,7 +119,10 @@ export async function signInWithGoogleIdToken(idToken: string, language: string)
 export async function signInWithGoogleNative(webClientId: string, language: string) {
   const { SocialLogin } = await import('@capgo/capacitor-social-login');
   await SocialLogin.initialize({ google: { webClientId, mode: 'online', skipAuthOnlyAuthorizationAfterSignIn: true } });
-  const res = await SocialLogin.login({ provider: 'google', options: { scopes: ['email', 'profile'], style: 'bottom' } });
+  // No `scopes`: the plugin already asks for email, profile and openid, and any
+  // explicit scopes make it reject ("You CANNOT use scopes without modifying the
+  // main activity"), which users saw as "Something went wrong".
+  const res = await SocialLogin.login({ provider: 'google', options: { style: 'bottom' } });
   const idToken = (res.result as { idToken?: string | null }).idToken;
   if (!idToken) throw Object.assign(new Error('no id token'), { code: 'auth/cancelled-popup-request' });
   // Sign out of the plugin so the account picker shows next time.

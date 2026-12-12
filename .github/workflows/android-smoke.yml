@@ -74,6 +74,7 @@ jobs:
         run: |
           ls -la smoke-out || true
           echo "::notice title=app process::$(tr '\n' ' ' < smoke-out/pid.txt)"
+          grep -iE "CANNOT use|GetCredential|NoCredential|Credential(Manager|Exception)|SocialLogin|GoogleProvider|Google sign-in failed" smoke-out/logcat.txt | tail -12 | while IFS= read -r l; do echo "::notice title=google::${l:0:500}"; done
           echo "::notice title=fatal count::$(grep -c 'FATAL EXCEPTION' smoke-out/logcat.txt || true)"
           grep -E "Capacitor/Console|E/Capacitor|E/chromium" smoke-out/logcat.txt | tail -15 | while IFS= read -r l; do echo "::notice title=web::${l:0:500}"; done
           gh release create "smoke-${{ github.run_number }}-${{ github.run_attempt }}" --prerelease --target "${{ github.sha }}" \
