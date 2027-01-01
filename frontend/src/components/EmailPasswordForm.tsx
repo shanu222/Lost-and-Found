@@ -11,6 +11,8 @@ import {
   sendPasswordReset,
   signInWithEmail,
 } from '../lib/firebase';
+import { api } from '../lib/api';
+import { getAppConfig } from '../lib/appConfig';
 import type { SessionResponse } from '../lib/types';
 import { useErrorMessage } from '../lib/useErrorMessage';
 import { Alert, Button } from './ui';
@@ -60,8 +62,15 @@ export function EmailPasswordForm({ onDone }: { onDone: (s: SessionResponse) => 
     if (!EMAIL_RE.test(value)) return setError(t('errors.EMAIL_INVALID'));
     if (mode === 'reset') {
       return run(async () => {
-        await sendPasswordReset(value, i18n.language);
-        setNotice(t('firebase.resetSent', { email: `⁦${value}⁩` }));
+        // Members reset through Firebase; staff passwords are FoundBack's own, so the API sends that link.
+        const [member, staff] = await Promise.allSettled([
+          sendPasswordReset(value, i18n.language),
+          api('/auth/forgot', { method: 'POST', body: { email: value } }),
+        ]);
+        const code = member.status === 'rejected' ? (member.reason as { code?: string })?.code : undefined;
+        if (member.status === 'rejected' && (staff.status === 'rejected' || code !== 'auth/user-not-found')) throw member.reason;
+        const project = getAppConfig().firebase_project_id;
+        setNotice(`${t('firebase.resetSent', { email: `⁦${value}⁩` })} ${t('firebase.resetHelp', { sender: `⁦noreply@${project}.firebaseapp.com⁩` })}`);
       });
     }
     if (password.length < 8) return setError(t('firebase.weakPassword'));

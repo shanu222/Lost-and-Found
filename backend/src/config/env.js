@@ -71,6 +71,15 @@ const schema = z.object({
   ADMIN_EMAIL: z.string().optional().default(''),
   ADMIN_INITIAL_PASSWORD: z.string().optional().default(''),
 
+  // Optional: SHA-256 (hex) of the key the RTL Command Center uses for /api/admin only. The key itself is never
+  // stored here. Remove the variable to switch this access off.
+  ADMIN_API_KEY_SHA256: z
+    .string()
+    .optional()
+    .default('')
+    .transform((v) => v.trim().toLowerCase())
+    .refine((v) => !v || /^[0-9a-f]{64}$/.test(v), 'ADMIN_API_KEY_SHA256 must be a SHA-256 in hex'),
+
   TRUST_PROXY: z.coerce.number().default(1),
   LOG_LEVEL: z.string().default('info'),
 });

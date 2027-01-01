@@ -2,7 +2,7 @@
 // code emailed to the staff address.
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { LogoMark, ShieldIcon } from '../components/Icons';
 import { Alert, Button } from '../components/ui';
@@ -23,6 +23,49 @@ export default function StaffLogin() {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // The emailed link opens /admin/login#reset=<token>
+  const { hash } = useLocation();
+  const resetToken = /^#reset=([\w.-]+)$/.exec(hash)?.[1] ?? null;
+  const [forgot, setForgot] = useState(false);
+
+  const show = (toForgot: boolean) => {
+    setForgot(toForgot);
+    setError(null);
+    setNotice(null);
+  };
+
+  const requestReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api('/auth/forgot', { method: 'POST', body: { email: email.trim() } });
+      setNotice(t('staff.reset.resetSent', { email: `⁦${email.trim()}⁩` }));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveNew = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api('/auth/admin/reset', { method: 'POST', body: { token: resetToken, password } });
+      setPassword('');
+      show(false);
+      setNotice(t('staff.reset.saved'));
+      navigate('/admin/login', { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const login = async (e: FormEvent) => {
     e.preventDefault();
@@ -65,8 +108,31 @@ export default function StaffLogin() {
           <strong>{t('app.name')}</strong>
           <span className="pill" style={{ marginInlineStart: 'auto' }}><ShieldIcon size={14} /> {t('staff.badge')}</span>
         </div>
-        <h1 style={{ margin: 0 }}>{t('staff.title')}</h1>
-        {!ticket ? (
+        <h1 style={{ margin: 0 }}>{t(resetToken ? 'staff.reset.newTitle' : 'staff.title')}</h1>
+        {notice && <Alert kind="success">{notice}</Alert>}
+        {resetToken ? (
+          <form className="stack" onSubmit={saveNew}>
+            <div className="field">
+              <label htmlFor="s-new">{t('staff.reset.newPassword')}</label>
+              <input id="s-new" className="input" type="password" autoComplete="new-password" dir="ltr" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              <span className="field__hint">{t('staff.reset.newHint')}</span>
+            </div>
+            {error && <Alert>{error}</Alert>}
+            <Button type="submit" block loading={busy} disabled={password.length < 10}>{t('staff.reset.save')}</Button>
+            <Button type="button" variant="link" onClick={() => { setPassword(''); show(false); navigate('/admin/login', { replace: true }); }}>{t('staff.reset.back')}</Button>
+          </form>
+        ) : forgot ? (
+          <form className="stack" onSubmit={requestReset}>
+            <p className="muted small" style={{ margin: 0 }}>{t('staff.reset.resetBody')}</p>
+            <div className="field">
+              <label htmlFor="s-forgot">{t('staff.email')}</label>
+              <input id="s-forgot" className="input" type="email" autoComplete="username" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            </div>
+            {error && <Alert>{error}</Alert>}
+            <Button type="submit" block loading={busy} disabled={!email}>{t('staff.reset.sendReset')}</Button>
+            <Button type="button" variant="link" onClick={() => show(false)}>{t('staff.reset.back')}</Button>
+          </form>
+        ) : !ticket ? (
           <form className="stack" onSubmit={login}>
             <div className="field">
               <label htmlFor="s-email">{t('staff.email')}</label>
@@ -78,6 +144,7 @@ export default function StaffLogin() {
             </div>
             {error && <Alert>{error}</Alert>}
             <Button type="submit" block loading={busy} disabled={!email || !password}>{t('staff.continue')}</Button>
+            <Button type="button" variant="link" onClick={() => show(true)}>{t('staff.reset.forgot')}</Button>
           </form>
         ) : (
           <form className="stack" onSubmit={verify}>

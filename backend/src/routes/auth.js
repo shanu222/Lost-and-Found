@@ -18,6 +18,8 @@ import {
 } from '../services/tokens.js';
 import { loadUser, serializeMe } from '../services/users.js';
 import { settings } from '../services/settings.js';
+import { logger } from '../lib/logger.js';
+import { sendStaffReset } from './adminAuth.js';
 
 export const authRouter = Router();
 
@@ -97,6 +99,19 @@ authRouter.post(
     }
     await audit({ actorId: userId, action: `auth.${created ? 'signup' : 'signin'}_${isGoogle ? 'google' : 'email'}`, ip: req.ip });
     await respondWithSession(req, res, userId, created ? 201 : 200);
+  },
+);
+
+// Forgotten password. Members reset through Firebase (the web app asks Firebase directly); staff passwords are ours,
+// so this sends their link. The answer is the same for every address.
+authRouter.post(
+  '/forgot',
+  authLimiter,
+  validate({ body: z.object({ email: z.string().trim().toLowerCase().email().max(200) }) }),
+  async (req, res) => {
+    // Not awaited: the time it takes must not tell whether the address is a staff account.
+    sendStaffReset(req.body.email, req.ip).catch((err) => logger.error({ err: err.message }, 'staff reset email failed'));
+    res.json({ ok: true });
   },
 );
 

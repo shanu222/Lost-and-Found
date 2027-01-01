@@ -8,7 +8,8 @@ import { z } from 'zod';
 import { query, tx } from '../db/pool.js';
 import { LANGUAGE_CODES } from '../data/languages.js';
 import { audit } from '../lib/audit.js';
-import { badRequest, forbidden, notFound } from '../lib/errors.js';
+import { badRequest, forbidden, notFound, unauthorized } from '../lib/errors.js';
+import { ADMIN_KEY_HEADER, adminKeyOk } from '../lib/adminKey.js';
 import { countryCode, validate } from '../lib/validate.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { invalidateCountries } from '../services/countries.js';
@@ -20,10 +21,26 @@ import { listItemClaims } from './claims.js';
 import { adminView, updateSettings, settings as liveSettings } from '../services/settings.js';
 import { sendEmail } from '../services/email.js';
 import { complete } from '../services/ai.js';
+import { loadUser } from '../services/users.js';
 import { hashPassword, strongPassword, verifyPassword } from '../lib/password.js';
 
 export const adminRouter = Router();
-adminRouter.use(requireAuth, requireRole('admin', 'moderator'));
+// The Command Center's key acts as the first admin; everyone else signs in.
+adminRouter.use(async (req, res, next) => {
+  const key = req.get(ADMIN_KEY_HEADER);
+  if (key === undefined) return requireAuth(req, res, next);
+  try {
+    const { rows } = adminKeyOk(key)
+      ? await query("SELECT id FROM users WHERE role = 'admin' AND status = 'active' ORDER BY (password_hash IS NOT NULL) DESC, created_at LIMIT 1")
+      : { rows: [] };
+    if (!rows[0]) throw unauthorized('Admin key not accepted.');
+    req.user = await loadUser(rows[0].id);
+    req.countryCode = req.user.country_code?.trim() ?? null;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}, requireRole('admin', 'moderator'));
 
 // Resolve which countries this staff member may act on.
 adminRouter.use(async (req, _res, next) => {

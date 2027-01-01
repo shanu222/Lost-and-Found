@@ -307,7 +307,8 @@
     "SIGNIN_NOT_CONFIGURED": "Sign-in isn't set up yet. Please try again later.",
     "EMAIL_REQUIRED": "Your account needs an email address.",
     "VPN_DETECTED_DETAIL": "Your device says you're in {{location}}, but your internet connection is in {{connection}}. Turn off any VPN or proxy — and any location simulation in your browser's developer tools — then try again.",
-    "COUNTRY_NOT_CONNECTION": "You can only choose the country you're connected from."
+    "COUNTRY_NOT_CONNECTION": "You can only choose the country you're connected from.",
+    "RESET_EXPIRED": "This link has expired or was already used. Ask for a new one."
   },
   "status": {
     "waiting": "Waiting for owner",
@@ -1027,7 +1028,19 @@
     "signIn": "Sign in",
     "note": "For FoundBack admins and moderators. 5 wrong passwords lock the account for 15 minutes.",
     "userSignIn": "Not staff? Sign in with Google or email",
-    "link": "Staff sign-in"
+    "link": "Staff sign-in",
+    "reset": {
+      "forgot": "Forgot password?",
+      "resetBody": "Enter your staff email. We'll send a link to set a new password.",
+      "resetSent": "If {{email}} is a staff account, a link is on its way. Check your inbox and spam folder. It works for 30 minutes.",
+      "sendReset": "Send reset link",
+      "newTitle": "Set a new password",
+      "newPassword": "New password",
+      "newHint": "At least 10 characters, with upper and lower case letters, a number and a symbol.",
+      "save": "Save new password",
+      "saved": "Your password is changed. Sign in with the new one.",
+      "back": "Back to sign in"
+    }
   },
   "adminSettings": {
     "intro": "Changes apply to the website and the installed app within a few minutes, with no redeploy. Keys are stored encrypted and are never shown again in full.",
@@ -1187,7 +1200,8 @@
     "unauthorizedDomain": "This website address isn't allowed to sign in yet. An admin needs to add it in Firebase → Authentication → Settings → Authorised domains.",
     "notEnabled": "This sign-in method isn't turned on yet. Please use another one.",
     "differentMethod": "This email already uses a different sign-in method. Try Google or email and password.",
-    "generic": "Sign-in failed. Please try again."
+    "generic": "Sign-in failed. Please try again.",
+    "resetHelp": "The email comes from {{sender}} and can take a few minutes. If you always used the Google button, sign in with Google instead."
   },
   "native": {
     "post": "Post",

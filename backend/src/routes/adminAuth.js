@@ -128,6 +128,60 @@ adminAuthRouter.post(
   },
 );
 
+// ---------------------------------------------------------------------------
+// Forgotten staff password. Staff passwords live here, not in Firebase, so
+// Firebase's own reset email never reaches them. The link works for 30 minutes
+// and only once: it is tied to the current password hash.
+// ---------------------------------------------------------------------------
+const RESET_AUDIENCE = 'foundback-staff-reset';
+const hashMark = (stored) => blindIndex(`staffreset:${stored}`, 'otp').slice(0, 24);
+const lastReset = new Map(); // user id -> time of the last email (one a minute)
+
+/** Emails a reset link if this address is a staff account with a password. Never says whether it is. */
+export async function sendStaffReset(email, ip) {
+  const { rows } = await query(
+    "SELECT id, email, password_hash FROM users WHERE email = $1 AND role IN ('admin','moderator') AND status = 'active' AND password_hash IS NOT NULL",
+    [email],
+  );
+  const u = rows[0];
+  if (!u || Date.now() - (lastReset.get(u.id) ?? 0) < (isTest ? 0 : 60_000)) return null;
+  lastReset.set(u.id, Date.now());
+  const token = jwt.sign({ purpose: 'staffreset', m: hashMark(u.password_hash) }, env.JWT_ACCESS_SECRET, { subject: u.id, audience: RESET_AUDIENCE, expiresIn: '30m', algorithm: 'HS256' });
+  // After '#', so the token never reaches server logs.
+  const link = `${env.APP_URL.replace(/\/$/, '')}/admin/login#reset=${token}`;
+  await sendEmail({
+    to: u.email,
+    subject: 'Reset your FoundBack staff password',
+    text: `Open this link to set a new password for your FoundBack staff account. It works once, for 30 minutes:\n\n${link}\n\nIf you didn't ask for this, ignore this email. Your password stays the same.`,
+    html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;color:#14272a"><h2 style="color:#0f4c4f">Reset your staff password</h2><p>The link works once, for 30 minutes.</p><p><a href="${link}" style="display:inline-block;background:#0f4c4f;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none">Set a new password</a></p><p style="font-size:13px;color:#5b6b6d">If you didn't ask for this, ignore this email. Your password stays the same.</p></div>`,
+  });
+  await audit({ actorId: u.id, action: 'admin.reset_requested', ip });
+  return token;
+}
+
+adminAuthRouter.post(
+  '/reset',
+  authLimiter,
+  validate({ body: z.object({ token: z.string().min(20).max(1000), password: z.string().max(200) }) }),
+  async (req, res) => {
+    const expired = () => badRequest('RESET_EXPIRED', 'This link has expired or was already used. Ask for a new one.');
+    let p;
+    try {
+      p = jwt.verify(req.body.token, env.JWT_ACCESS_SECRET, { audience: RESET_AUDIENCE, algorithms: ['HS256'] });
+    } catch {
+      throw expired();
+    }
+    const { rows } = await query("SELECT password_hash FROM users WHERE id = $1 AND role IN ('admin','moderator') AND status = 'active'", [p.sub]);
+    if (!rows[0]?.password_hash || !safeEqual(hashMark(rows[0].password_hash), String(p.m))) throw expired();
+    if (!strongPassword(req.body.password)) throw badRequest('PASSWORD_WEAK', 'Use at least 10 characters with upper and lower case letters, a number and a symbol.');
+    const done = await query('UPDATE users SET password_hash = $2, failed_logins = 0, locked_until = NULL WHERE id = $1 AND password_hash = $3', [p.sub, await hashPassword(req.body.password), rows[0].password_hash]);
+    if (!done.rowCount) throw expired();
+    await query('UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [p.sub]);
+    await audit({ actorId: p.sub, action: 'admin.password_reset', ip: req.ip });
+    res.json({ ok: true });
+  },
+);
+
 /** Create the first admin from ADMIN_EMAIL / ADMIN_INITIAL_PASSWORD (idempotent). */
 export async function bootstrapAdmin(log = logger) {
   const email = env.ADMIN_EMAIL.trim().toLowerCase();
